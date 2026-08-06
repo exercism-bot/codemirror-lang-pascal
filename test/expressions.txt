@@ -64,7 +64,7 @@ end.
 
 ==>
 
-Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",SetLiteral("[",StringLiteral,"..",StringLiteral,",",StringLiteral,"]")),";",IfStatement(if,BinaryExpression(Identifier,in,Identifier),then,ExpressionStatement(Identifier)),";",end),"."))
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",SetLiteral("[",RangeExpression(StringLiteral,"..",StringLiteral),",",StringLiteral,"]")),";",IfStatement(if,BinaryExpression(Identifier,in,Identifier),then,ExpressionStatement(Identifier)),";",end),"."))
 
 # Type arguments and comparison
 
@@ -106,3 +106,15 @@ end.
 ==>
 
 Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",AnonymousMethod(procedure,Block(begin,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")"))),";",end))),";",end),"."))
+
+# A range, a question and a fallback
+
+begin
+  a := 1..10;
+  b := if1 ? 2 : 3;
+  c := o ?? nil;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",RangeExpression(Number,"..",Number)),";",ExpressionStatement(Identifier,":=",ConditionalExpression(Identifier,Number,":",Number)),";",ExpressionStatement(Identifier,":=",BinaryExpression(Identifier,"??",nil)),";",end),"."))

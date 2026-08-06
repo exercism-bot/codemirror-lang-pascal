@@ -1,6 +1,16 @@
 import {ExternalTokenizer, InputStream, Stack} from "@lezer/lr"
 import * as terms from "./parser.terms.js"
-import {AsmBody, LtOp, Modifier, TypeArgsEnd, TypeArgsStart} from "./parser.terms.js"
+import {
+  AsmBody,
+  DirectiveBracket,
+  ElseBranch,
+  LeadingModifier,
+  LtOp,
+  Modifier,
+  PublicExport,
+  TypeArgsEnd,
+  TypeArgsStart
+} from "./parser.terms.js"
 
 const enum Ch {
   EOF = -1,
@@ -34,7 +44,8 @@ const enum Ch {
   BraceL = 123,
   BraceR = 125,
   Amp = 38,
-  Dollar = 36
+  Dollar = 36,
+  DoubleQuote = 34
 }
 
 function isLetter(ch: number) {
@@ -69,15 +80,17 @@ for (const name in terms) {
 // bound or built. They are one term and one colour, because no reader wants
 // `cdecl` and `stdcall` in different ones.
 const modifiers = (
-  "assembler cdecl compilerproc cppdecl cvar dynamic far final forward " +
+  "assembler async cdecl compilerproc cppdecl cvar dynamic far final forward " +
   "hardfloat inline interrupt iocheck local ms_abi_cdecl ms_abi_default " +
   "mwpascal near noinline noreturn nostackframe overload override pascal " +
   "register reintroduce resident rtlproc safecall saveregisters softfloat " +
   "static stdcall sysv_abi_cdecl sysv_abi_default varargs vectorcall virtual " +
-  "weakexternal winapi"
+  "weakexternal winapi wasmfuncref"
 ).split(" ")
 
 for (const word of modifiers) contextual[word] = Modifier
+
+const modifierSet = new Set(modifiers)
 
 /// Pascal does not care about case, so `End`, `end` and `END` are one word. The
 /// identifier is lower-cased before it is looked up, and anything that is not a
@@ -95,6 +108,131 @@ export function keywords(value: string) {
 export function directives(value: string) {
   const found = contextual[value.toLowerCase()]
   return found == null ? -1 : found
+}
+
+// ── Conditional compilation ───────────────────────────────────────────────────
+
+/// The word inside a directive, lower-cased, or `""` if the directive is not
+/// one. `pos` points at the `$`.
+function directiveWord(input: InputStream, pos: number) {
+  let word = ""
+  for (let i = pos + 1; ; i++) {
+    const ch = input.peek(i)
+    if (!isLetter(ch)) break
+    word += String.fromCharCode(ch).toLowerCase()
+  }
+  return word
+}
+
+const opensCondition = /^(if|ifdef|ifndef|ifopt|ifc)$/
+const closesCondition = /^(endif|ifend|endc)$/
+const otherBranch = /^(else|elseif|elsec|elifc)$/
+
+/// Everything from an `{$else}` to the `{$endif}` that closes it, skipped.
+///
+/// A compiler reads one branch of a conditional and an editor is shown both, so
+/// a grammar that reads what is in front of it sees `TSymStr pshortstring`
+/// where the file says one type or the other. Reading the first branch and
+/// passing over the rest is what the compiler does with the same file, and it
+/// is the only reading that yields a tree.
+///
+/// Conditions nest, so the branches inside this one are counted rather than
+/// searched for.
+export const elseBranch = new ExternalTokenizer((input: InputStream) => {
+  if (input.next != Ch.BraceL || input.peek(1) != Ch.Dollar) return
+  if (!otherBranch.test(directiveWord(input, 1))) return
+
+  let depth = 0
+  for (;;) {
+    const ch = input.next
+    if (ch == Ch.EOF) break
+    if (ch == Ch.BraceL && input.peek(1) == Ch.Dollar) {
+      const word = directiveWord(input, 1)
+      if (opensCondition.test(word)) depth++
+      else if (closesCondition.test(word)) {
+        if (depth == 0) {
+          while (input.next != Ch.EOF && input.next != Ch.BraceR) input.advance()
+          input.advance()
+          break
+        }
+        depth--
+      }
+    }
+    input.advance()
+  }
+  input.acceptToken(ElseBranch)
+})
+
+/// The `public` that exports a symbol, told from the one that opens a section.
+///
+/// `procedure Start; public name '_start';` gives a routine a linker name, and
+/// `public` inside a class body opens a visibility section. One word of
+/// lookahead cannot separate them, because a section may hold a field called
+/// `name`. Three can: only the export is followed by a name and then a string.
+export const publicExport = new ExternalTokenizer((input: InputStream, stack: Stack) => {
+  if (!stack.canShift(PublicExport)) return
+  if (readWord(input, 0) != "public") return
+  let pos = skipSpace(input, 6)
+  const word = readWord(input, pos)
+  if (word != "name") return
+  pos = skipSpace(input, pos + 4)
+  const after = input.peek(pos)
+  if (after != Ch.Quote && after != Ch.DoubleQuote && !isLetter(after)) return
+  input.acceptToken(PublicExport, 6)
+})
+
+// The words that open the older Free Pascal directive list. An attribute is
+// the same brackets, so the word after the bracket is what tells them apart.
+const bracketWords = /^(alias|cdecl|external|internconst|internproc|iocheck|public)$/
+
+/// The `[` of `procedure Move(...); [public, alias: 'FPC_MOVE'];`, told from
+/// the `[` of an attribute by the word it is followed by.
+export const directiveBracket = new ExternalTokenizer((input: InputStream, stack: Stack) => {
+  if (input.next != Ch.BracketL || !stack.canShift(DirectiveBracket)) return
+  if (!bracketWords.test(readWord(input, skipSpace(input, 1)))) return
+  input.advance()
+  input.acceptToken(DirectiveBracket)
+})
+
+// The words a header opens with, after the modifiers in front of it.
+const headerWords = /^(class|constructor|destructor|function|generic|operator|procedure|property)$/
+
+/// A modifier written in front of what it binds rather than behind it, which is
+/// how PascalABC.NET writes `static procedure` and `static count: integer`, and
+/// Pascaline `overload procedure`. Behind a header the same word ends with a
+/// semicolon, so what follows it is the whole of the difference, and one word
+/// of lookahead is not enough to see it.
+export const leadingModifier = new ExternalTokenizer((input: InputStream, stack: Stack) => {
+  if (!stack.canShift(LeadingModifier)) return
+  const word = readWord(input, 0)
+  if (!modifierSet.has(word)) return
+  const after = skipSpace(input, word.length)
+  const next = readWord(input, after)
+  if (headerWords.test(next) || modifierSet.has(next))
+    return input.acceptToken(LeadingModifier, word.length)
+  // A field: the name it binds, and then the colon or comma of a declaration.
+  if (!next) return
+  const punctuation = input.peek(skipSpace(input, after + next.length))
+  if (punctuation == Ch.Colon || punctuation == Ch.Comma)
+    input.acceptToken(LeadingModifier, word.length)
+})
+
+/// The lower-cased word at `offset`, or `""` where no word begins there.
+function readWord(input: InputStream, offset: number) {
+  let word = ""
+  for (let i = offset; isWordChar(input.peek(i)); i++)
+    word += String.fromCharCode(input.peek(i)).toLowerCase()
+  return word
+}
+
+/// The offset of the first thing at or after `offset` that is not a space.
+function skipSpace(input: InputStream, offset: number) {
+  let pos = offset
+  for (;;) {
+    const ch = input.peek(pos)
+    if (ch == Ch.Space || ch == Ch.Tab || ch == Ch.Newline || ch == Ch.Return) pos++
+    else return pos
+  }
 }
 
 // ── Assembler ─────────────────────────────────────────────────────────────────
@@ -173,6 +311,13 @@ export const asmBlock = new ExternalTokenizer((input: InputStream, stack: Stack)
 /// end of the line, so a comparison is never read to the end of the file.
 export const angles = new ExternalTokenizer(
   (input: InputStream, stack: Stack) => {
+    // PascalABC.NET writes `&<T>` where there is nothing to settle, and the
+    // ampersand is what says so.
+    if (input.next == Ch.Amp && input.peek(1) == Ch.Lt && stack.canShift(TypeArgsStart)) {
+      input.advance(2)
+      input.acceptToken(TypeArgsStart)
+      return
+    }
     if (input.next == Ch.Lt) {
       if (!stack.canShift(TypeArgsStart)) return
       if (!stack.canShift(LtOp) || genericAhead(input)) {
@@ -240,6 +385,8 @@ function isTypeChar(ch: number) {
     ch == Ch.Comma ||
     ch == Ch.Dot ||
     ch == Ch.Caret ||
+    // A constraint on a type parameter: `<T: TMyClass>`.
+    ch == Ch.Colon ||
     ch == Ch.Amp
   )
 }

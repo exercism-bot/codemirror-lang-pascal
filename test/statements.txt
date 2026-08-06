@@ -49,7 +49,7 @@ end.
 
 ==>
 
-Program(MainBlock(Block(begin,CaseStatement(case,Identifier,of,CaseOption(StringLiteral,"..",StringLiteral,":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",CaseOption(StringLiteral,",",StringLiteral,":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",else,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")"))),";",end),";",end),"."))
+Program(MainBlock(Block(begin,CaseStatement(case,Identifier,of,CaseOption(RangeExpression(StringLiteral,"..",StringLiteral),":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",CaseOption(StringLiteral,",",StringLiteral,":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",else,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")"))),";",end),";",end),"."))
 
 # Loops
 
@@ -100,7 +100,7 @@ end;
 
 ==>
 
-Program(Subprogram(procedure,QualifiedName(Identifier,".",Identifier),";",Block(begin,InheritedStatement(inherited),";",ExpressionStatement(Inherited(inherited,Identifier)),";",RaiseStatement(raise,CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgumentList("(",Argument(StringLiteral),")"))),";",end),";"))
+Program(Subprogram(procedure,MethodName(Identifier,".",Identifier),";",Block(begin,ExpressionStatement(Inherited(inherited)),";",ExpressionStatement(Inherited(inherited,Identifier)),";",RaiseStatement(raise,CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgumentList("(",Argument(StringLiteral),")"))),";",end),";"))
 
 # Assembler block
 
@@ -113,7 +113,7 @@ end;
 
 ==>
 
-Program(Subprogram(procedure,QualifiedName(Identifier),";",Modifier,";",AsmBlock(asm,AsmBody,end),";"))
+Program(Subprogram(procedure,MethodName(Identifier),";",Modifier,";",AsmBlock(asm,AsmBody,end),";"))
 
 # Inline variable
 
@@ -138,4 +138,40 @@ end;
 
 ==>
 
-Program(Subprogram(procedure,QualifiedName(Identifier),";",Block(begin,AsmBlock(asm,AsmBody,end,ClobberList("[",StringLiteral,"]")),";",end),";"))
+Program(Subprogram(procedure,MethodName(Identifier),";",Block(begin,AsmBlock(asm,AsmBody,end,ClobberList("[",StringLiteral,"]")),";",end),";"))
+
+# Matching on the shape of a value
+
+begin
+  match a with
+    integer(var c): write(1);
+    boolean(var s): write(2)
+  end;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,MatchStatement(match,Identifier,with,MatchOption(CallExpression(Identifier,ArgumentList("(",Argument(var,DefName(Identifier)),")")),":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Number),")")))),";",MatchOption(CallExpression(Identifier,ArgumentList("(",Argument(var,DefName(Identifier)),")")),":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Number),")")))),end),";",end),"."))
+
+# Handing back a sequence, and counting without a variable
+
+begin
+  yield sequence xs;
+  loop 3 do
+    write('x');
+end.
+
+==>
+
+Program(MainBlock(Block(begin,YieldStatement(yield,sequence,Identifier),";",LoopStatement(loop,Number,do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",end),"."))
+
+# Walking a range
+
+begin
+  foreach var x in 1..10 do
+    write(x);
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ForStatement(foreach,var,Identifier,in,RangeExpression(Number,"..",Number),do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Identifier),")")))),";",end),"."))

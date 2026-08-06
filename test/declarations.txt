@@ -77,7 +77,7 @@ procedure Log(const Message: string); cdecl; overload;
 
 ==>
 
-Program(Subprogram(procedure,QualifiedName(Identifier),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),";",Modifier,";",Modifier,";"))
+Program(Subprogram(procedure,MethodName(Identifier),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),";",Modifier,";",Modifier,";"))
 
 # Function definition
 
@@ -89,7 +89,7 @@ end;
 
 ==>
 
-Program(Subprogram(function,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",Block(begin,ExpressionStatement(Identifier,":=",BinaryExpression(Identifier,MulOp,Number)),";",end),";"))
+Program(Subprogram(function,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",Block(begin,ExpressionStatement(Identifier,":=",BinaryExpression(Identifier,MulOp,Number)),";",end),";"))
 
 # Label section and goto
 
@@ -112,7 +112,7 @@ procedure Puts(s: PChar); cdecl; external 'libc' name 'puts';
 
 ==>
 
-Program(Subprogram(procedure,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",Modifier,";",external,StringLiteral,name,StringLiteral,";"))
+Program(Subprogram(procedure,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",Modifier,";",external,StringLiteral,name,StringLiteral,";"))
 
 # Generic type and method
 
@@ -124,7 +124,7 @@ type
 
 ==>
 
-Program(TypeSection(type,TypeDeclaration(generic,TypeDefName(Identifier),TypeParams(TypeArgsStart,TypeParam(Identifier),TypeArgsEnd),"=",ClassType(class,MethodDeclaration(procedure,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";"),end),";")))
+Program(TypeSection(type,TypeDeclaration(generic,TypeDefName(Identifier),TypeParams(TypeArgsStart,TypeParam(Identifier),TypeArgsEnd),"=",ClassType(class,MethodDeclaration(procedure,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";"),end),";")))
 
 # Operator overload
 
@@ -150,4 +150,46 @@ end.
 
 ==>
 
-Program(ModuleHeader(unit,QualifiedName(Identifier),";"),SectionMarker(interface),Subprogram(procedure,QualifiedName(Identifier),";"),Subprogram(procedure,QualifiedName(Identifier),";"),Subprogram(function,QualifiedName(Identifier),":",TypeName(QualifiedName(Identifier)),";"),SectionMarker(implementation),EndDot(end,"."))
+Program(ModuleHeader(unit,QualifiedName(Identifier),";"),SectionMarker(interface),Subprogram(procedure,MethodName(Identifier),";"),Subprogram(procedure,MethodName(Identifier),";"),Subprogram(function,MethodName(Identifier),":",TypeName(QualifiedName(Identifier)),";"),SectionMarker(implementation),EndDot(end,"."))
+
+# Directives written in brackets
+
+procedure Move(const source;var dest;count:SizeInt);[public, alias: 'FPC_MOVE'];
+begin
+end;
+
+==>
+
+Program(Subprogram(procedure,MethodName(Identifier),Parameters("(",Parameter(const,DefName(Identifier)),";",Parameter(var,DefName(Identifier)),";",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",BracketDirectives(DirectiveBracket,public,",",alias,":",StringLiteral,"]"),";",Block(begin,end),";"))
+
+# A subprogram passed as a parameter
+
+procedure sort(n: integer; function less(a, b: integer): boolean);
+begin
+end;
+
+==>
+
+Program(Subprogram(procedure,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",Parameter(SubprogramParameter(function,DefName(Identifier),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)))),")"),";",Block(begin,end),";"))
+
+# A modifier in front of the header
+
+overload procedure lcases(var s: string);
+begin
+end;
+
+==>
+
+Program(Subprogram(LeadingModifier,procedure,MethodName(Identifier),Parameters("(",Parameter(var,DefName(Identifier),":",StringType(string)),")"),";",Block(begin,end),";"))
+
+# Pascaline joins a module and fixes a constant
+
+module m;
+joins parse, strings;
+fixed limit: integer = 754;
+begin
+end.
+
+==>
+
+Program(ModuleHeader(module,QualifiedName(Identifier),";"),UsesClause(joins,UnitRef(QualifiedName(Identifier)),",",UnitRef(QualifiedName(Identifier)),";"),ConstSection(fixed,ConstDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),"=",Number,";")),MainBlock(Block(begin,end),"."))

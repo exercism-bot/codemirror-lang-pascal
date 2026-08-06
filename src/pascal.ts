@@ -40,7 +40,7 @@ export const pascalLanguage = LRLanguage.define({
     props: [
       indentNodeProp.add({
         "Block AsmBlock RepeatStatement TryStatement": continuedIndent({except: closers}),
-        CaseStatement: continuedIndent({except: /^\s*(end\b|else\b)/i}),
+        "CaseStatement MatchStatement": continuedIndent({except: /^\s*(end\b|else\b)/i}),
         "ClassType RecordType InterfaceType HelperType": continuedIndent({
           except: /^\s*(end\b|private\b|protected\b|public\b|published\b|strict\b)/i
         }),
@@ -49,17 +49,20 @@ export const pascalLanguage = LRLanguage.define({
       }),
       foldNodeProp.add({
         "Subprogram ClassType RecordType InterfaceType HelperType": foldToEnd,
-        "Block AsmBlock CaseStatement TryStatement MainBlock": foldToEnd,
+        "Block AsmBlock CaseStatement MatchStatement TryStatement MainBlock": foldToEnd,
         "Parameters ArgumentList": foldInside
       }),
       styleTags({
         "if then else case of while do repeat until for to downto": t.controlKeyword,
+        "match with when otherwise loop yield foreach": t.controlKeyword,
         "begin end asm try except finally raise goto with in": t.controlKeyword,
-        "program unit library package uses interface implementation": t.moduleKeyword,
+        "program unit library package uses joins interface implementation": t.moduleKeyword,
         "initialization finalization exports": t.moduleKeyword,
         "type var const threadvar resourcestring label property": t.definitionKeyword,
+        "fixed event": t.definitionKeyword,
         "procedure function constructor destructor operator": t.definitionKeyword,
-        "class object record file set array string packed helper": t.typeName,
+        "class object record file set array string packed bitpacked helper": t.typeName,
+        "sequence typeclass": t.typeName,
         "and or xor not div mod shl shr as is": t.operatorKeyword,
         "generic specialize reference absolute inherited": t.modifier,
         "private protected public published strict virtual abstract sealed": t.modifier,
@@ -67,12 +70,18 @@ export const pascalLanguage = LRLanguage.define({
         "dispid dispinterface deprecated platform experimental unimplemented": t.modifier,
         "delayed constref out on at alias export requires contains": t.modifier,
         "readonly writeonly required optional objcclass objccategory objcprotocol": t.modifier,
-        "read write": t.modifier,
-        Modifier: t.modifier,
+        "read write params where section syscall location": t.modifier,
+        "auto partial nested internproc internconst": t.modifier,
+        "Modifier LeadingModifier": t.modifier,
 
         LineComment: t.lineComment,
         BlockComment: t.blockComment,
         CompilerDirective: t.meta,
+        // The line an instantfpc script names its interpreter on.
+        Shebang: t.comment,
+        // The branch of a conditional the compiler would not read. It is code
+        // and it is inert, which is what a comment is.
+        ElseBranch: t.comment,
 
         StringLiteral: t.string,
         CharCode: t.escape,
@@ -92,8 +101,8 @@ export const pascalLanguage = LRLanguage.define({
         "DefName/Identifier": t.definition(t.variableName),
         "TypeParam/Identifier": t.definition(t.typeName),
         "EnumMember/Identifier": t.definition(t.constant(t.variableName)),
-        "Subprogram/QualifiedName/Identifier": t.definition(t.function(t.variableName)),
-        "MethodDeclaration/QualifiedName/Identifier": t.definition(t.function(t.variableName)),
+        "Subprogram/MethodName/Identifier": t.definition(t.function(t.variableName)),
+        "MethodDeclaration/MethodName/Identifier": t.definition(t.function(t.variableName)),
         "OperatorName/...": t.definition(t.operatorKeyword),
 
         // A name in a type is a type, a name being called is a function, and a
@@ -109,6 +118,7 @@ export const pascalLanguage = LRLanguage.define({
         "CallExpression/Identifier": t.function(t.variableName),
         "CallExpression/MemberExpression/PropertyName/Identifier": t.function(t.propertyName),
         "FieldValue/Identifier": t.propertyName,
+        "ArgumentName/Identifier": t.propertyName,
         "Attribute/...": t.annotation,
 
         "AddOp MulOp": t.arithmeticOperator,
@@ -117,7 +127,7 @@ export const pascalLanguage = LRLanguage.define({
         "^ .": t.derefOperator,
         "@ ..": t.operator,
         "( )": t.paren,
-        "[ ]": t.squareBracket,
+        "[ ] DirectiveBracket": t.squareBracket,
         ", ; :": t.separator
       })
     ]

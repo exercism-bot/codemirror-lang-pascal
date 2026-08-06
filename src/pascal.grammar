@@ -5,7 +5,7 @@
 // older dialects too: an ISO 7185 program, a Turbo Pascal unit, and the
 // fragment of one an editor is showing before the file is finished.
 //
-// Four things cannot be written down here and are the whole of tokens.ts.
+// Some things cannot be written down here and are the whole of tokens.ts.
 //
 // **Case does not matter.** `BEGIN`, `Begin` and `begin` are one word. The
 // reserved words are therefore recognised by a function that lowercases the
@@ -27,6 +27,17 @@
 // with its own comment characters and its own uses for `[` and `%`, so it is
 // taken whole by a tokenizer that only looks for the `end` that closes it.
 //
+// **A modifier says nothing about what it binds.** `static` behind a header is
+// a directive and ends with a semicolon; in front of one it belongs to the
+// method or the field that follows. `[public, alias: 'x']` and an attribute
+// are the same bracket, told apart by the word inside it. Both answers lie
+// past what the parser may look at, so tokens.ts reads ahead and hands back a
+// token that has already decided.
+//
+// **The branch of a conditional the compiler would not read is skipped.**
+// Otherwise a grammar that reads what is in front of it sees one declaration
+// written twice, and neither reading yields a tree.
+//
 // One thing about the grammar itself is worth saying out loud. A parenthesised
 // list is a call, an index, an enumeration, a record constant and an array
 // constant, and which one it is depends on what the name in front of it means.
@@ -40,8 +51,9 @@
   unary,
   mul @left,
   add @left,
-  rel @left,
   range @left,
+  rel @left,
+  cond @right,
   lambda @right,
   else @right,
   decl,
@@ -56,6 +68,10 @@
   body
 }
 
+@external tokens elseBranch from "./tokens" { ElseBranch }
+@external tokens publicExport from "./tokens" { PublicExport }
+@external tokens directiveBracket from "./tokens" { DirectiveBracket }
+@external tokens leadingModifier from "./tokens" { LeadingModifier }
 @external tokens asmBlock from "./tokens" { AsmBody }
 @external tokens angles from "./tokens" { TypeArgsStart, TypeArgsEnd }
 
@@ -77,8 +93,16 @@ item {
   SectionMarker |
   declaration |
   statement ";" |
+  // The last statement of an initialization or finalization section needs no
+  // semicolon, and what follows it is the `end.` that closes the unit.
+  statement EndDot |
   MainBlock |
   ShortProgramMark |
+  // An include file is a piece of a unit rather than a unit, and the piece Free
+  // Pascal cuts its tables into is the values of an array with nothing around
+  // them. The comma is the separator of that list, standing where the semicolon
+  // between two statements would.
+  statement "," |
   EndDot
 }
 
@@ -96,8 +120,8 @@ MainBlock { (Block | AsmBlock) "." }
 SectionMarker { kwInterface | kwImplementation | kwInitialization | kwFinalization }
 
 ModuleHeader {
-  (kwProgram | kwUnit | kwLibrary | kwPackage)
-  moduleName ProgramParameters? portabilityDirective* ";"
+  (kwProgram | kwUnit | kwLibrary | dirModule | dirPackage)
+  moduleName ProgramParameters? typePortability* ";"
 }
 
 ProgramParameters { "(" Identifier ("," Identifier)* ")" }
@@ -108,7 +132,7 @@ moduleName { QualifiedName }
 // its own keeps a fragment that ends mid-unit from looking like a fold.
 EndDot { kwEnd "." }
 
-UsesClause { kwUses UnitRef ("," UnitRef)* ";" }
+UsesClause { (kwUses | dirJoins) UnitRef ("," UnitRef)* ";"? }
 
 // `uses Forms in 'forms.pas'` names the file the unit is in. Delphi writes it
 // in a project file and nowhere else.
@@ -121,7 +145,8 @@ declaration {
   ExportsSection |
   RequiresClause |
   ContainsClause |
-  Subprogram
+  Subprogram |
+  WhereClause ";"
 }
 
 // The sections a subprogram may carry between its header and its body. A
@@ -141,25 +166,38 @@ TypeSection { !body kwType TypeDeclaration+ }
 
 TypeDeclaration {
   !decl Attributes? dirGeneric?
-  TypeDefName TypeParams? "=" kwType? typeExpression ";" directiveList
+  TypeDefName TypeParams? "=" kwType? typeExpression typePortability* ";" directiveList
 }
 
 TypeDefName { Identifier }
 
-VarSection { (!body kwClass)? (!body kwVar | !body kwThreadvar) VarDeclaration+ }
+VarSection { (!body kwVar | !body kwThreadvar) VarDeclaration+ }
 
 VarDeclaration {
   !decl Attributes?
-  DefName ("," DefName)* ":" typeExpression
-  (dirAbsolute expression | "=" initializer)?
-  ";" directiveList
+  DefName ("," DefName)* varDeclarationType
+  // Where a `var` section and an inline `var` statement are both possible, the
+  // semicolon is what tells them apart, and the section is the reading that
+  // wants it. Inside a block no section can stand, so no marker is consulted.
+  !decl ";" directiveList
 }
 
-ConstSection { (!body kwClass)? (!body kwConst | !body kwResourcestring) ConstDeclaration+ }
+// PascalABC.NET takes the type of a variable from the value it is given, so a
+// declaration carries a type, a value, or both.
+varDeclarationType {
+  ":" typeExpression (dirAbsolute expression | ("=" | ":=") initializer)? |
+  ":=" initializer
+}
+
+ConstSection {
+  (!body kwConst | !body dirFixed | !body kwResourcestring)
+  ConstDeclaration+
+}
 
 ConstDeclaration {
   !decl Attributes?
   DefName (":" typeExpression)? "=" initializer
+  typePortability*
   ";" directiveList
 }
 
@@ -176,7 +214,9 @@ RequiresClause { dirRequires QualifiedName ("," QualifiedName)* ";" }
 
 ContainsClause { dirContains UnitRef ("," UnitRef)* ";" }
 
-DefName { Identifier }
+// Free Pascal's Objective-C bindings name a parameter `self`, which is a
+// reserved word everywhere it is read rather than declared.
+DefName { Identifier | kwSelf }
 
 // An RTTI attribute reads like a set constructor and stands where a
 // declaration does, which is the one place a set constructor cannot.
@@ -196,6 +236,7 @@ typeExpression {
   StringType |
   FileType |
   SetType |
+  SequenceType |
   ArrayType |
   EnumType |
   ProcedureType |
@@ -206,7 +247,7 @@ typeExpression {
   HelperType
 }
 
-TypeName { dirSpecialize? QualifiedName (!decl TypeArgs)? }
+TypeName { dirSpecialize? QualifiedName (!decl TypeArgs | !decl ArgumentList)? }
 
 // Where a type has to be a named one, `string` still has to be allowed: it is a
 // reserved word rather than a name, and it is the type half the properties in
@@ -231,14 +272,24 @@ PointerType { "^" typeExpression }
 // word belongs to the type rather than opening an index.
 StringType { kwString (!decl "[" expression "]")? }
 
-FileType { kwFile (kwOf typeExpression)? }
+FileType { packedMark? kwFile (kwOf typeExpression)? }
 
-SetType { kwPacked? kwSet kwOf typeExpression }
+// Free Pascal's `bitpacked` packs to the bit rather than to the byte, and
+// stands wherever `packed` does.
+packedMark { kwPacked | dirBitpacked }
+
+SetType { packedMark? kwSet kwOf typeExpression }
+
+// PascalABC.NET's lazy sequence, written like a set and used like an array.
+SequenceType { dirSequence kwOf typeExpression }
 
 ArrayType {
-  kwPacked? kwArray ("[" arrayIndex ("," arrayIndex)* "]")? kwOf
+  packedMark? kwArray ("[" arrayIndexList "]" | !decl (Number | QualifiedName))? kwOf
   (typeExpression | kwConst)
 }
+
+// PascalABC.NET writes the rank of an array and no bounds: `array [,] of T`.
+arrayIndexList { arrayIndex ("," arrayIndex)* | ","+ }
 
 arrayIndex { typeExpression }
 
@@ -249,32 +300,55 @@ EnumMember { Identifier (("=" | ":=") expression)? }
 // The result of a procedural type is a named type, for the same reason a
 // closure's is: a type written out in full here would run into the `of object`
 // that follows it.
-ProcedureType {
-  (dirReference kwTo)? (kwProcedure | kwFunction) Parameters? (":" namedType)?
-  (kwOf kwObject)? directiveList
-}
+ProcedureType { (dirReference kwTo)? (kwProcedure | kwFunction) procTypeParams }
+
+procTypeParams { Parameters procTypeResult | procTypeResult }
+
+procTypeResult { ":" namedType procTypeBinding | procTypeBinding }
+
+procTypeBinding { kwOf dirObject procTypeNesting | procTypeNesting }
+
+// `TNestedVar = procedure is nested;` is Free Pascal's procedural type that
+// closes over the frame it was declared in.
+procTypeNesting { !decl kwIs dirNested procTypeMods | procTypeMods }
+
+procTypeMods { (!decl Modifier)* }
 
 // `class of TFoo` is a metaclass, and `class` on its own is the forward
 // declaration of one. The word `of` decides, and the parser is told to wait for
 // it rather than settle on the bare form first.
 ClassOfType { kwClass !decl kwOf QualifiedName }
 
-ClassType { kwPacked? classKind classSealing }
+ClassType { packedMark? classPrefixes }
 
-classKind { kwClass | kwObject | dirObjcclass | dirObjccategory }
+// PascalABC.NET writes `static class`, `partial class` and both together, and
+// Delphi `abstract` and `sealed`. Any number of them, in any order.
+classPrefixes { classPrefix classPrefixes | classKind classSealing }
+
+classPrefix { dirAbstract | dirAuto | dirPartial | dirSealed | !decl Modifier }
+
+classKind { kwClass | dirObject | dirObjcclass | dirObjccategory | dirTypeclass }
 
 classSealing { (dirAbstract | dirSealed) classHeritage | classHeritage }
 
-classHeritage { Heritage classEnd | classEnd }
+classHeritage { Heritage classExternal | classExternal }
 
-classEnd { classBody kwEnd | () }
+// `AVCaptureView = objcclass external;` and `= objcprotocol external name 'X';`
+classExternal { externalSpec externalHeritage | classEnd }
+
+externalHeritage { Heritage classEnd | classEnd }
+
+// Written without an empty body rather than with one, so that `class end` is
+// settled by shifting the `end` rather than by choosing between two empty
+// reductions. The last alternative is the forward declaration, `TBar = class;`.
+classEnd { classItem+ FieldDeclaration? kwEnd | FieldDeclaration kwEnd | !decl kwEnd | () }
 
 // A record has no parent to name, so nothing stands between the word and the
 // fields, and it has no forward form either: `TFoo = class;` is a promise to
 // declare a class later and `TFoo = record;` is not Pascal.
-RecordType { kwPacked? kwRecord classBody VariantPart? kwEnd }
+RecordType { packedMark? kwRecord Heritage? classBody VariantPart? kwEnd }
 
-InterfaceType { kwPacked? interfaceKind interfaceHeritage }
+InterfaceType { packedMark? interfaceKind interfaceHeritage }
 
 interfaceKind { kwInterface | dirDispinterface | dirObjcprotocol }
 
@@ -284,7 +358,7 @@ interfaceGuid { Guid classEnd | classEnd }
 
 // A helper adds methods to a type somebody else declared.
 HelperType {
-  (kwClass | kwRecord | kwType) dirHelper Heritage? kwFor QualifiedName
+  (kwClass | kwRecord | kwType) dirHelper Heritage? kwFor namedType
   classBody kwEnd
 }
 
@@ -294,35 +368,59 @@ Heritage { "(" TypeName ("," TypeName)* ")" }
 // attribute on the first member would, so it carries the same marker.
 Guid { "[" setElement "]" ~bracket }
 
-TypeParams { TypeArgsStart TypeParam (("," | ";") TypeParam)* TypeArgsEnd }
+TypeParams {
+  TypeArgsStart TypeParam (";" TypeParam)* TypeArgsEnd |
+  "[" TypeParam (";" TypeParam)* "]"
+}
 
-TypeParam { Identifier (":" typeConstraint)? }
+TypeParam { kwConst? Identifier ("," Identifier)* (":" typeConstraint ("," typeConstraint)*)? }
 
 typeConstraint { TypeName | kwClass | kwRecord | kwConstructor }
+
+// One parameter and the things it is held to. A semicolon here is the one that
+// ends the clause, so it cannot also separate two of them.
+WhereClause { dirWhere TypeParam }
 
 TypeArgs { TypeArgsStart typeExpression ("," typeExpression)* TypeArgsEnd }
 
 // ── Class bodies ──────────────────────────────────────────────────────────────
 
-classBody { classItem* }
+// The last field of a record needs no semicolon before the `end`.
+classBody { classItem* FieldDeclaration? }
 
 classItem {
   VisibilitySection |
-  FieldDeclaration ";" externalSpec? |
+  FieldDeclaration ";" directiveList |
   MethodDeclaration |
   PropertyDeclaration |
+  WhereClause ";" |
   TypeSection |
   VarSection |
-  ConstSection
+  ConstSection |
+  ClassSection
 }
+
+// A section that belongs to the class rather than to its objects. The word in
+// front of it is what a method local cannot have, which is what tells a
+// section of the class from the locals of the method above it.
+ClassSection { !body kwClass localSection }
 
 VisibilitySection {
   dirStrict? (dirPrivate | dirProtected | dirPublic | dirPublished | dirRequired | dirOptional)
 }
 
-FieldDeclaration {
-  Attributes?
-  DefName ("," DefName)* ":" typeExpression ("=" initializer)?
+FieldDeclaration { Attributes? fieldNames }
+
+// `class arr: array of Person;` and `static r: integer := 3;` belong to the
+// class rather than to one of its objects. Written as a chain, as a header is,
+// so that what a class binds to itself reads the same way in both.
+fieldNames {
+  LeadingModifier fieldNames |
+  !decl dirEvent fieldNames |
+  !decl kwClass fieldNames |
+  DefName ("," DefName)*
+  // PascalABC.NET takes a field's type from the value it is given.
+  (":" typeExpression (("=" | ":=") initializer)? | ":=" expression)
 }
 
 // The variant part of a record, which is a case over a tag whose branches are
@@ -342,7 +440,7 @@ VariantClause {
 variantFields { (FieldDeclaration ";")* (FieldDeclaration | VariantPart)? }
 
 PropertyDeclaration {
-  Attributes? kwClass? kwProperty DefName PropertyParams? (":" namedType)?
+  Attributes? (dirAuto | kwClass | LeadingModifier)? kwProperty DefName PropertyParams? (":" namedType)?
   propertySpecifier* ";" directiveList
 }
 
@@ -350,8 +448,8 @@ PropertyParams { "[" Parameter (";" Parameter)* "]" }
 
 propertySpecifier {
   dirIndex expression |
-  dirRead expression |
-  dirWrite expression |
+  dirRead expression? |
+  dirWrite expression? |
   dirStored expression |
   dirImplements QualifiedName ("," QualifiedName)* |
   dirDispid expression |
@@ -366,7 +464,7 @@ propertySpecifier {
 // Delphi and Free Pascal put a method's body in the implementation section, so
 // the header stands alone. PascalABC.NET writes the body where the method is
 // declared, inside the class.
-MethodDeclaration { procedureHeader subprogramBody? }
+MethodDeclaration { procedureHeader localSection* subprogramBody? }
 
 // One node whether or not a body follows, because nothing before the body says
 // which it will be: an interface entry, a forward, an `external` and a full
@@ -382,14 +480,30 @@ Subprogram {
   procedureHeader localSection* subprogramBody?
 }
 
-subprogramBody { Block ";"? | AsmBlock ";"? }
+subprogramBody { Block ";"? | AsmBlock ";"? | MainBlock }
 
 // Written as a chain rather than as one rule of optional parts. Lezer expands
 // every combination of `?` inside a rule, and a header has enough of them to
 // produce thousands, which is slow to generate and no faster to parse.
-procedureHeader { Attributes? procedureIntro }
+procedureHeader { Attributes? leadingModifiers }
 
-procedureIntro { dirGeneric? kwClass? procedureKind procedureName procedureTypeParams }
+// PascalABC.NET writes `static procedure` and Pascaline `overload procedure`,
+// putting in front of the header the words Delphi puts behind it. Written as a
+// chain: what follows a modifier is another one or the header itself, and the
+// word after it is what says which.
+leadingModifiers { LeadingModifier leadingModifiers | procedureIntro }
+
+procedureIntro {
+  dirGeneric? kwClass? procedureKind procedureName procedureTypeParams |
+  dirGeneric? kwClass? initialiserKind initialiserTail
+}
+
+// PascalABC.NET leaves a constructor unnamed: `constructor(name: string);`.
+// Its tail is narrower than a subprogram's, because a constructor has no result
+// to name, and that is what separates the two readings of `constructor Foo`.
+initialiserKind { kwConstructor | kwDestructor }
+
+initialiserTail { Parameters procedureEnd | procedureEnd }
 
 procedureKind { kwProcedure | kwFunction | kwConstructor | kwDestructor | dirOperator }
 
@@ -409,10 +523,16 @@ procedureEnd { ";" directiveList }
 
 // An operator is named by the symbol it overloads, and Free Pascal writes the
 // name of its result before the colon.
-procedureName { QualifiedName | OperatorName }
+procedureName { MethodName | OperatorName }
 
-OperatorName {
-  AddOp | MulOp | CompareOp | LtOp | GtOp | ":=" | "=" |
+// `constructor TFoo<T>.Create` defines a method of a generic type, so the type
+// arguments stand in the middle of the name.
+MethodName { Identifier (!decl TypeArgs)? (!decl "." Identifier)* }
+
+OperatorName { operatorSymbol | dirOperator operatorSymbol | dirOperator Identifier }
+
+operatorSymbol {
+  AddOp | MulOp | CompareOp | CompoundAssign | LtOp | GtOp | ":=" | "=" |
   kwDiv | kwMod | kwAnd | kwOr | kwXor | kwNot | kwShl | kwShr | kwIn
 }
 
@@ -420,12 +540,26 @@ ResultName { Identifier }
 
 Parameters { "(" (Parameter (";" Parameter)*)? ")" }
 
+// Written as a chain rather than as one rule of optional parts, for the reason
+// given above `procedureHeader`.
 Parameter {
   Attributes?
-  (kwVar | kwConst | dirOut | dirConstref | dirProtected)?
-  DefName ("," DefName)* (":" parameterType)?
-  ("=" initializer)?
+  (kwVar | kwConst | dirOut | dirConstref | dirParams | dirProtected | dirView)?
+  DefName ("," DefName)* parameterTail? |
+  SubprogramParameter
 }
+
+// `procedure sort(procedure less(a, b: integer))` passes a subprogram, written
+// as its header and nothing else. Standard Pascal has no procedural type to
+// name instead, so the header stands where a name and a type would.
+SubprogramParameter {
+  (kwProcedure | kwFunction) DefName Parameters? (":" typeExpression)?
+}
+
+parameterTail { ":" parameterType parameterExtra? | parameterExtra }
+
+// The Amiga bindings pass a parameter in a named register.
+parameterExtra { dirLocation StringLiteral ("=" initializer)? | ("=" | ":=") initializer }
 
 // An open array parameter, `array of const` included, is the array type the
 // rest of the grammar already knows.
@@ -433,10 +567,20 @@ parameterType { typeExpression }
 
 // The directives that follow a header, a field or a type, which say how a name
 // is called, whether it may be overridden, and whether it should be used at all.
-directiveList { ((directive | externalSpec) ";")* }
+directiveList { ((Modifier | externalSpec | BracketDirectives) ";"? | directive ";")* }
+
+// `procedure Move(...); [public, alias: 'FPC_MOVE'];` is the older Free Pascal
+// spelling of the directives that follow a header. The brackets are an
+// attribute's, and which one is meant is only known past the closing one.
+BracketDirectives { DirectiveBracket bracketDirective ("," bracketDirective)* "]" }
+
+bracketDirective { Modifier | directive | dirPublic | externalSpec | internalName ":" expression }
+
+// The compiler's own names for the routines it does not compile.
+internalName { dirInternconst | dirInternproc }
 
 directive {
-  Modifier |
+  typePortability |
   dirAbstract |
   dirSealed |
   dirDefault |
@@ -445,8 +589,17 @@ directive {
   dirDispid expression |
   dirDeprecated StringLiteral? |
   dirAlias ":" expression |
-  dirExport expression?
+  dirExport expression? |
+  // `public name '_start'` gives a routine the name the linker will use.
+  PublicExport dirName externalLibrary |
+  // Free Pascal's embedded targets place a routine in a named section, and
+  // its Amiga bindings call one through a library base and an offset.
+  dirSection StringLiteral |
+  dirSyscall syscallEntry
 }
+
+// A library base and an offset into it, either of which may stand alone.
+syscallEntry { QualifiedName Number? | Number }
 
 // `external 'libc' name 'printf'` says the body is somebody else's. What
 // follows the word is the library, written as its name or as the handle a
@@ -457,7 +610,10 @@ externalSpec {
 
 externalLibrary { StringLiteral | QualifiedName }
 
-portabilityDirective { dirDeprecated StringLiteral? | dirPlatform | dirExperimental | dirUnimplemented }
+// The words that say a name is on its way out, or is only there on one target.
+// They close a declaration, a module header and a subprogram's directive list
+// alike, which is why one rule stands for all three.
+typePortability { !decl dirDeprecated StringLiteral? | dirPlatform | dirExperimental | dirUnimplemented }
 
 // ── Statements ────────────────────────────────────────────────────────────────
 
@@ -475,11 +631,25 @@ statement {
   GotoStatement |
   LabelledStatement |
   VarStatement |
-  InheritedStatement |
+  YieldStatement |
+  LoopStatement |
+  MatchStatement |
   ExpressionStatement
 }
 
-InheritedStatement { kwInherited }
+// A `case` over the shape of a value rather than over its value. Its options
+// are written and separated as a `case`'s are, and a `when` narrows one.
+MatchStatement { dirMatch expression kwWith matchOptions (kwElse ":"? statements)? kwEnd }
+
+matchOptions { (MatchOption ";")* MatchOption? }
+
+MatchOption { expression (dirWhen expression)? ":" statement? }
+
+// PascalABC.NET's generator hands back one value or a whole sequence of them.
+YieldStatement { dirYield dirSequence? expression }
+
+// A loop that counts and does not say what it counts with.
+LoopStatement { dirLoop expression kwDo statement? }
 
 // A semicolon separates two statements and does not end either of them, so a
 // statement never holds one and a list is where they are counted. The last
@@ -501,7 +671,7 @@ ClobberList { "[" (StringLiteral ("," StringLiteral)*)? "]" }
 // right-associative precedence on the branch says.
 IfStatement { kwIf expression kwThen statement? (!else kwElse statement?)? }
 
-CaseStatement { kwCase expression kwOf caseOptions (kwElse ":"? statements)? kwEnd }
+CaseStatement { kwCase expression kwOf caseOptions ((kwElse | dirOtherwise) ":"? statements)? kwEnd }
 
 // The semicolon between two options is a separator, as it is between two
 // statements, and the last option may leave it out.
@@ -511,7 +681,7 @@ CaseOption { caseLabels ":" statement? }
 
 caseLabels { caseLabel ("," caseLabel)* }
 
-caseLabel { expression (!range ".." expression)? }
+caseLabel { expression }
 
 WhileStatement { kwWhile expression kwDo statement? }
 
@@ -522,8 +692,8 @@ RepeatStatement { kwRepeat statements kwUntil expression }
 ForStatement { (kwFor | dirForeach) (kwVar | kwConst)? forControl kwDo statement? }
 
 forControl {
-  expression (":" TypeName)? ":=" expression (kwTo | kwDownto) expression (dirStep expression)? |
-  expression kwIn expression
+  expression (":" namedType)? ":=" expression (kwTo | kwDownto) expression (dirStep expression)? |
+  expression (":" namedType)? kwIn expression
 }
 
 WithStatement { kwWith expression ("," expression)* kwDo statement? }
@@ -534,7 +704,7 @@ tryHandler { kwExcept (ExceptionHandler+ (kwElse statements)? | statements) | kw
 
 ExceptionHandler { dirOn (Identifier ":")? TypeName kwDo statement? ";"? }
 
-RaiseStatement { kwRaise expression? (dirAt expression)? }
+RaiseStatement { kwRaise expression? (dirAt expression (!decl "," expression)?)? }
 
 GotoStatement { kwGoto LabelName }
 
@@ -545,7 +715,12 @@ LabelledStatement { LabelName ":" statement? }
 // initialiser it must carry: without one there is nothing on the line to say
 // whether the block has ended and a section has begun, and the section is the
 // reading that a file of ordinary Pascal needs.
-VarStatement { kwVar DefName ("," DefName)* (":" typeExpression)? ":=" expression }
+VarStatement {
+  kwVar (DefName ("," DefName)* | DefNames) varDeclarationType
+}
+
+// PascalABC.NET takes a tuple apart in one statement: `var (k1, k2) := Roll;`.
+DefNames { "(" DefName ("," DefName)* ")" }
 
 ExpressionStatement { expression (assignOp expression)? }
 
@@ -557,6 +732,7 @@ expression {
   Identifier |
   literal |
   ParenExpression |
+  ArrayConstant |
   SetLiteral |
   Inherited |
   AnonymousMethod |
@@ -570,8 +746,17 @@ expression {
   GenericName |
   UnaryExpression |
   BinaryExpression |
+  ConditionalExpression |
+  RangeExpression |
   TypeAtom
 }
+
+// `1..10` stands where a value does in PascalABC.NET, which is what a `for` over
+// a range and a slice of an array are both written with.
+RangeExpression { expression !range ".." expression }
+
+// The one place Pascal borrows C's question mark.
+ConditionalExpression { expression !cond "?" expression ":" expression }
 
 // A type standing where a value does. `string` is the one that earns its place:
 // `string(x)` is a cast and `SizeOf(string)` is a size, and both are written
@@ -584,30 +769,46 @@ ParenExpression { "(" expression ")" }
 
 SetLiteral { "[" (setElement ("," setElement)*)? "]" ~bracket }
 
-setElement { expression (!range ".." expression)? }
+setElement { expression }
 
 // `inherited Create(x)` calls the method it overrides, and a bare `inherited`
 // calls the one with the same name. The two are told apart by the token after
 // the word and nothing else, which is why the bare form is a statement rather
 // than an expression with the tail left off.
-Inherited { kwInherited expression }
+// `inherited Create` names the method it reaches for and `inherited` on its own
+// means the one being overridden. Only the name belongs here; the arguments
+// after it are a call of the whole thing, which is what they would be read as
+// either way.
+Inherited { kwInherited Identifier? }
 
 // Delphi writes a closure as a header with no name, followed by a body. Its
 // result is a named type and nothing else, and its body is the block: a closure
 // that declares locals of its own is legal and vanishingly rare, and allowing
 // it would leave the parser unable to tell the end of the result type from the
 // start of those declarations.
-AnonymousMethod { (kwProcedure | kwFunction) Parameters? (":" namedType)? Block }
+AnonymousMethod { (kwProcedure | kwFunction) Parameters? (":" namedType)? anonymousBody }
+
+anonymousBody { Block | "->" lambdaBody }
 
 // PascalABC.NET allocates with a word rather than with a call to `New`, and
 // writes a closure as an arrow. Both words are offered rather than reserved, so
 // a unit that calls the `New` of standard Pascal still gets its call.
-NewExpression { dirNew TypeName (!decl ArgumentList)? }
+NewExpression { dirNew namedType (!decl ArgumentList)? }
 
 // The body of an arrow is an expression or a block. A statement is not allowed
 // there, because two of them are written with a colon that means something else
 // inside an argument list: a label, and the width of a legacy `WriteLn(x:4:2)`.
-LambdaExpression { expression !lambda "->" (expression | Block) }
+// One parameter is a name and several are brackets holding a list, which is an
+// expression either way. A closure that takes nothing still writes the
+// brackets, and an empty pair is the one thing no expression can be.
+LambdaExpression {
+  expression !lambda "->" lambdaBody |
+  EmptyParams "->" lambdaBody
+}
+
+lambdaBody { expression | Block }
+
+EmptyParams { "(" ")" }
 
 // Free Pascal spells out that a generic is being instantiated.
 SpecializeExpression { dirSpecialize expression }
@@ -618,11 +819,13 @@ ArgumentList { "(" (Argument ("," Argument)*)? ")" }
 
 // `WriteLn(x:4:2)` is the width and the precision, and it is written nowhere
 // but an argument.
-Argument { expression (":" expression)* }
+Argument { ArgumentName ":=" expression | kwVar DefName | expression (":" (expression | MulOp))* }
+
+ArgumentName { Identifier }
 
 IndexExpression { expression !call "[" (Argument ("," Argument)*)? "]" }
 
-MemberExpression { expression !dot "." (PropertyName | kwEnd) }
+MemberExpression { expression !dot ("." | "?.") (PropertyName | reservedWord) }
 
 PropertyName { Identifier }
 
@@ -635,12 +838,21 @@ UnaryExpression { !unary (kwNot | AddOp | "@") expression }
 BinaryExpression {
   expression !mul (MulOp | kwDiv | kwMod | kwAnd | kwShl | kwShr | kwAs) expression |
   expression !add (AddOp | kwOr | kwXor) expression |
-  expression !rel (CompareOp | LtOp | GtOp | "=" | kwIn | kwIs) expression
+  expression !rel (CompareOp | LtOp | GtOp | "=" | "??" | kwIn | kwIs) expression
 }
 
 // A dotted name is read to its end. Where one may stand, the parts after the
 // dots belong to it rather than opening the member access of an expression.
-QualifiedName { Identifier (!decl "." Identifier)* }
+QualifiedName { Identifier (!decl "." memberWord)* }
+
+// `System.Type` and `System.Array` name classes of the .NET library whose last
+// part is a word Pascal reserves. Behind a dot no reserved word can mean what
+// it usually means, so every one of them is a name there.
+memberWord { Identifier | reservedWord }
+
+reservedWord {
+  kwArray | kwEnd | kwFile | kwLabel | kwSelf | kwSet | kwString | kwType
+}
 
 literal { StringLiteral | Number | kwNil | kwTrue | kwFalse | kwSelf }
 
@@ -651,9 +863,16 @@ StringLiteral { (stringPiece | CharCode) (!decl (stringPiece | CharCode))* }
 
 // A constant is an expression, an array of them, or a record of named ones, and
 // the brackets around the last two are the same brackets as everywhere else.
-initializer { expression | ArrayConstant | RecordConstant }
+// Several expressions in brackets are an array constant where a value is
+// wanted and a tuple where PascalABC.NET wants one, and they are written the
+// same way, so `expression` carries both and `initializer` adds only the record
+// form, which nothing else can be.
+initializer { expression | RecordConstant }
 
-ArrayConstant { "(" initializer ("," initializer)+ ")" }
+ArrayConstant {
+  "(" initializer ("," initializer)+ ")" |
+  kwArray initializer ("," initializer)* kwEnd
+}
 
 RecordConstant { "(" FieldValue (";" FieldValue)* ";"? ")" }
 
@@ -661,12 +880,15 @@ FieldValue { Identifier ":" initializer }
 
 // ── Tokens ────────────────────────────────────────────────────────────────────
 
-@skip { space | LineComment | BlockComment | CompilerDirective }
+@skip { space | LineComment | BlockComment | CompilerDirective | ElseBranch | Shebang }
 
 @tokens {
   space { $[ \t\r\n\u{c}]+ }
 
   LineComment { "//" ![\n]* }
+
+  // `#!/usr/bin/env instantfpc` on the first line of a script.
+  Shebang { "#!" ![\n]* }
 
   // `{ }` and `(* *)` are the same comment written two ways, and neither nests.
   BlockComment { "{" ![}]* "}" | "(*" (![*] | "*" ![)])* "*"* "*)" }
@@ -695,7 +917,17 @@ FieldValue { Identifier ":" initializer }
   // A doubled quote inside a string is one quote, and there is no other escape.
   // The double-quoted form belongs to Modula and Oberon rather than to Pascal,
   // and is read here because those dialects reach this grammar.
-  stringPiece { "'" ("''" | !['\n])* "'" | '"' !["\n]* '"' }
+  // A leading dollar opens PascalABC.NET's interpolated string, whose holes
+  // are read as part of the string. `$FF` is a number and cannot be confused
+  // with it, because a quote is not a hex digit.
+  stringPiece {
+    "$"? ("'''" tripleBody "'''" | "'" ("''" | !['\n])* "'" | '"' !["\n]* '"')
+  }
+
+  // PascalABC.NET's multiline string. Nothing but blanks may follow the quotes
+  // that open it, which is what keeps it apart from `''''`, the ordinary way of
+  // writing one quote inside a string.
+  tripleBody { $[ \t\r]* "\n" (!['] | "'" !['] | "''" !['])* }
 
   // `#13` and `#$0D` are a character written as its code. Turbo Pascal also
   // wrote a control character as `^M`, and that spelling is left out on
@@ -713,7 +945,7 @@ FieldValue { Identifier ":" initializer }
   // node name is the path separator the highlighter splits on.
   CompoundAssign { "+=" | "-=" | "*=" | "/=" }
 
-  "##" "->" ":=" ".." "(" ")" "[" "]" "," ";" ":" "." "^" "@" "="
+  "##" "->" ":=" ".." "??" "?." "(" ")" "[" "]" "," ";" ":" "." "^" "@" "="
 
   @precedence { CompilerDirective, BlockComment, MulOp, "(" }
   @precedence { LineComment, MulOp }
@@ -750,8 +982,8 @@ Identifier { identifier }
   kwInherited[@name="inherited"], kwInitialization[@name="initialization"],
   kwInterface[@name="interface"], kwIn[@name="in"], kwIs[@name="is"],
   kwLabel[@name="label"], kwLibrary[@name="library"], kwMod[@name="mod"],
-  kwNil[@name="nil"], kwNot[@name="not"], kwObject[@name="object"],
-  kwOf[@name="of"], kwOr[@name="or"], kwPackage[@name="package"],
+  kwNil[@name="nil"], kwNot[@name="not"],
+  kwOf[@name="of"], kwOr[@name="or"],
   kwPacked[@name="packed"], kwProcedure[@name="procedure"],
   kwProgram[@name="program"], kwProperty[@name="property"],
   kwRaise[@name="raise"], kwRecord[@name="record"], kwRepeat[@name="repeat"],
@@ -776,29 +1008,48 @@ Identifier { identifier }
 @external extend {identifier} directives from "./tokens" {
   Modifier,
   dirAbsolute[@name="absolute"], dirAbstract[@name="abstract"],
-  dirAlias[@name="alias"], dirAt[@name="at"], dirConstref[@name="constref"],
+  dirAlias[@name="alias"], dirAt[@name="at"], dirAuto[@name="auto"],
+  dirBitpacked[@name="bitpacked"], dirConstref[@name="constref"],
   dirContains[@name="contains"], dirDefault[@name="default"],
   dirDelayed[@name="delayed"], dirDeprecated[@name="deprecated"],
   dirDispid[@name="dispid"], dirDispinterface[@name="dispinterface"],
   dirExperimental[@name="experimental"], dirExport[@name="export"],
-  dirExternal[@name="external"], dirForeach[@name="foreach"],
+  dirEvent[@name="event"], dirExternal[@name="external"],
+  dirForeach[@name="foreach"],
   dirGeneric[@name="generic"],
   dirHelper[@name="helper"], dirImplements[@name="implements"],
-  dirIndex[@name="index"], dirMessage[@name="message"],
-  dirName[@name="name"], dirNew[@name="new"], dirNodefault[@name="nodefault"],
+  dirFixed[@name="fixed"], dirIndex[@name="index"],
+  dirInternconst[@name="internconst"],
+  dirInternproc[@name="internproc"], dirJoins[@name="joins"],
+  dirLocation[@name="location"],
+  dirLoop[@name="loop"], dirMatch[@name="match"],
+  dirMessage[@name="message"], dirModule[@name="module"],
+  dirName[@name="name"], dirNested[@name="nested"], dirNew[@name="new"],
+  dirNodefault[@name="nodefault"],
   dirObjccategory[@name="objccategory"], dirObjcclass[@name="objcclass"],
-  dirObjcprotocol[@name="objcprotocol"], dirOn[@name="on"],
+  dirObjcprotocol[@name="objcprotocol"], dirObject[@name="object"],
+  dirOn[@name="on"],
   dirOperator[@name="operator"], dirOptional[@name="optional"],
-  dirOut[@name="out"], dirPlatform[@name="platform"],
+  dirOtherwise[@name="otherwise"], dirOut[@name="out"],
+  dirPackage[@name="package"],
+  dirPartial[@name="partial"],
+  dirParams[@name="params"],
+  dirPlatform[@name="platform"],
   dirPrivate[@name="private"], dirProtected[@name="protected"],
   dirPublic[@name="public"], dirPublished[@name="published"],
   dirRead[@name="read"], dirReadonly[@name="readonly"],
   dirReference[@name="reference"], dirRequired[@name="required"],
   dirRequires[@name="requires"], dirSealed[@name="sealed"],
+  dirSection[@name="section"], dirSyscall[@name="syscall"],
   dirSpecialize[@name="specialize"], dirStep[@name="step"],
   dirStored[@name="stored"],
   dirStrict[@name="strict"], dirUnimplemented[@name="unimplemented"],
-  dirWrite[@name="write"], dirWriteonly[@name="writeonly"]
+  dirSequence[@name="sequence"], dirView[@name="view"],
+  dirWhere[@name="where"],
+  dirTypeclass[@name="typeclass"],
+  dirWhen[@name="when"],
+  dirWrite[@name="write"], dirWriteonly[@name="writeonly"],
+  dirYield[@name="yield"]
 }
 
 @detectDelim

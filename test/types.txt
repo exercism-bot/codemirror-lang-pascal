@@ -15,7 +15,7 @@ type
 
 ==>
 
-Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,Heritage("(",TypeName(QualifiedName(Identifier)),")"),VisibilitySection(private),FieldDeclaration(DefName(Identifier),":",StringType(string)),";",VisibilitySection(protected),MethodDeclaration(procedure,QualifiedName(Identifier),";",Modifier,";"),VisibilitySection(public),MethodDeclaration(constructor,QualifiedName(Identifier),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),";"),MethodDeclaration(destructor,QualifiedName(Identifier),";",Modifier,";"),PropertyDeclaration(property,DefName(Identifier),":",StringType(string),read,Identifier,write,Identifier,";"),end),";")))
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,Heritage("(",TypeName(QualifiedName(Identifier)),")"),VisibilitySection(private),FieldDeclaration(DefName(Identifier),":",StringType(string)),";",VisibilitySection(protected),MethodDeclaration(procedure,MethodName(Identifier),";",Modifier,";"),VisibilitySection(public),MethodDeclaration(constructor,MethodName(Identifier),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),";"),MethodDeclaration(destructor,MethodName(Identifier),";",Modifier,";"),PropertyDeclaration(property,DefName(Identifier),":",StringType(string),read,Identifier,write,Identifier,";"),end),";")))
 
 # Record with a variant part
 
@@ -43,7 +43,7 @@ type
 
 ==>
 
-Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",InterfaceType(interface,Heritage("(",TypeName(QualifiedName(Identifier)),")"),MethodDeclaration(Attributes(Attribute("[",StringLiteral,"]")),function,QualifiedName(Identifier),":",StringType(string),";"),end),";")))
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",InterfaceType(interface,Heritage("(",TypeName(QualifiedName(Identifier)),")"),MethodDeclaration(Attributes(Attribute("[",StringLiteral,"]")),function,MethodName(Identifier),":",StringType(string),";"),end),";")))
 
 # Class helper
 
@@ -55,7 +55,7 @@ type
 
 ==>
 
-Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",HelperType(class,helper,for,QualifiedName(Identifier),MethodDeclaration(function,QualifiedName(Identifier),":",StringType(string),";"),end),";")))
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",HelperType(class,helper,for,TypeName(QualifiedName(Identifier)),MethodDeclaration(function,MethodName(Identifier),":",StringType(string),";"),end),";")))
 
 # Procedural types
 
@@ -118,4 +118,54 @@ type
 
 ==>
 
-Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",MethodDeclaration(constructor,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",Block(begin,ExpressionStatement(Identifier,":=",Identifier),";",end),";"),end),";")))
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",MethodDeclaration(constructor,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",Block(begin,ExpressionStatement(Identifier,":=",Identifier),";",end),";"),end),";")))
+
+# Packed to the bit
+
+type
+  tr = bitpacked record
+    a: 0..1;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",RecordType(bitpacked,record,FieldDeclaration(DefName(Identifier),":",SubrangeType(Number,"..",Number)),";",end),";")))
+
+# A class of the class, and one written in pieces
+
+type
+  t1 = static class end;
+  t2 = partial abstract class end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(Modifier,class,end),";"),TypeDeclaration(TypeDefName(Identifier),"=",ClassType(partial,abstract,class,end),";")))
+
+# A type class over a parameter in brackets
+
+type
+  Eq[T] = typeclass
+    function equal(x, y: T): boolean;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),TypeParams("[",TypeParam(Identifier),"]"),"=",ClassType(typeclass,MethodDeclaration(function,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"),end),";")))
+
+# A procedural type that closes over its frame
+
+type
+  TNested = procedure(pi: longint) is nested;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ProcedureType(procedure,Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),is,nested),";")))
+
+# A string held in another code page
+
+type
+  ts866 = type AnsiString(866);
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",type,TypeName(QualifiedName(Identifier),ArgumentList("(",Argument(Number),")")),";")))

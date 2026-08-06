@@ -65,35 +65,40 @@ one; variant records; procedural types; RTTI attributes; the whole directive
 vocabulary; inline variables; anonymous methods; assembler blocks; and every
 number and string spelling the two compilers accept.
 
+Three other dialects are read as far as they go without costing Object Pascal
+anything. PascalABC.NET has `match`, `yield`, ranges as values, type classes and
+a variable that takes its type from its value. Pascaline has `joins`, `fixed`
+and an array written with its length. Standard Pascal passes a subprogram as a
+parameter.
+
 The top level is deliberately looser than a compiler's. An editor is shown
 fragments as often as whole files, so a bare statement, a lone declaration and a
 unit cut off halfway all parse.
 
-Measured against 29054 files of published Pascal, 346 MiB, 77.10% parse with no
+Measured against 29054 files of published Pascal, 346 MiB, 92.90% parse with no
 error node. By project:
 
 | Project | Files | Clean |
 | --- | ---: | ---: |
-| Free Pascal | 17280 | 83.89% |
-| Lazarus | 4310 | 87.82% |
-| PascalABC.NET | 4404 | 43.30% |
-| Castle Game Engine | 1429 | 79.22% |
-| mORMot | 561 | 80.93% |
-| Indy | 556 | 82.55% |
-| Pascal-P6 | 514 | 32.68% |
+| Free Pascal | 17280 | 94.94% |
+| Lazarus | 4310 | 95.92% |
+| PascalABC.NET | 4404 | 85.94% |
+| Castle Game Engine | 1429 | 94.12% |
+| mORMot | 561 | 97.68% |
+| Indy | 556 | 96.22% |
+| Pascal-P6 | 514 | 46.50% |
 
-The two at the bottom are the two that are not Object Pascal. PascalABC.NET has
-tuples, slices, `if` expressions, triple-quoted strings and parameterless
-lambdas of its own. Pascal-P6 is Pascaline, with `module`, `view` and an
-overloading syntax no other compiler reads. The five Object Pascal projects
-together are 84.21% clean.
+The five Object Pascal projects together are 95.16% clean. Much of what is left
+in the other two is not meant to parse: 246 of Pascal-P6's 275 failures are its
+ISO conformance suite, files whose whole purpose is to be rejected, and
+PascalABC.NET keeps a directory of compiler error tests beside its samples.
 
 The corpus does not ship with this package. Every project in it has its own
 licence, so `npm run corpus` takes the path to your own copy.
 
 ## What a tokenizer has to settle
 
-Four things about Pascal cannot be written as grammar rules, and they are the
+Some things about Pascal cannot be written as grammar rules, and they are the
 whole of `tokens.ts`.
 
 **Case does not matter.** `BEGIN`, `Begin` and `begin` are one word, and real
@@ -116,6 +121,19 @@ line, so the tokenizer reads ahead to find it.
 **An assembler block is not Pascal.** `asm ... end` holds another language, with
 its own comment characters and its own uses for `[` and `%`. It is taken whole
 by a tokenizer that looks only for the `end` that closes it.
+
+**A modifier says nothing about what it binds.** `static` behind a header is a
+directive and ends with a semicolon; in front of one it belongs to the method or
+the field that follows. Free Pascal's `[public, alias: 'x']` and an RTTI
+attribute are the same bracket, told apart by the word inside it. Both answers
+lie past what a parser is allowed to look at, so a tokenizer reads ahead and
+hands back a different token.
+
+**The branch of a conditional the compiler would not read is skipped.** A
+compiler reads one arm of a `{$ifdef}` and an editor is shown both, so a grammar
+that reads what is in front of it sees one declaration written twice. Everything
+from an `{$else}` to the `{$endif}` that closes it is passed over, which is what
+the compiler does with the same file, and the only reading that yields a tree.
 
 ## What the tree does not say
 
@@ -142,6 +160,7 @@ which side of the name it falls on. Real code dereferences constantly and writes
 control characters rarely, so the caret is always the operator.
 
 **A few PascalABC.NET spellings are left out.** Tuples, slices, `if` used as an
-expression, `'''` strings and parameterless lambdas belong to a dialect the
-grammar does not otherwise follow, and each of them collides with something
-Object Pascal writes.
+expression, a nullable `T?` and parameterless lambdas each collide with
+something Object Pascal writes, and Object Pascal is what the grammar is for. A
+tuple type and an enumeration are the same brackets around the same names; a
+nullable type and the conditional expression are the same question mark.
