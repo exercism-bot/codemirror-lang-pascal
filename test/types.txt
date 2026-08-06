@@ -1,0 +1,121 @@
+# Class with visibility and property
+
+
+type
+  TPerson = class(TObject)
+  private
+    FName: string;
+  protected
+    procedure Changed; virtual;
+  public
+    constructor Create(const AName: string);
+    destructor Destroy; override;
+    property Name: string read FName write FName;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,Heritage("(",TypeName(QualifiedName(Identifier)),")"),VisibilitySection(private),FieldDeclaration(DefName(Identifier),":",StringType(string)),";",VisibilitySection(protected),MethodDeclaration(procedure,QualifiedName(Identifier),";",Modifier,";"),VisibilitySection(public),MethodDeclaration(constructor,QualifiedName(Identifier),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),";"),MethodDeclaration(destructor,QualifiedName(Identifier),";",Modifier,";"),PropertyDeclaration(property,DefName(Identifier),":",StringType(string),read,Identifier,write,Identifier,";"),end),";")))
+
+# Record with a variant part
+
+
+type
+  TValue = record
+    Kind: TKind;
+    case Tag: Integer of
+      0: (AsInt: Integer);
+      1: (AsReal: Real)
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",RecordType(record,FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",VariantPart(case,Identifier,":",TypeName(QualifiedName(Identifier)),of,VariantClause(Number,":","(",FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",VariantClause(Number,":","(",FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")")),end),";")))
+
+# Interface with a guid
+
+
+type
+  IReader = interface(IInterface)
+    ['{2E7B4A56-0000-0000-C000-000000000046}']
+    function Read: string;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",InterfaceType(interface,Heritage("(",TypeName(QualifiedName(Identifier)),")"),MethodDeclaration(Attributes(Attribute("[",StringLiteral,"]")),function,QualifiedName(Identifier),":",StringType(string),";"),end),";")))
+
+# Class helper
+
+
+type
+  TStringHelper = class helper for TObject
+    function Describe: string;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",HelperType(class,helper,for,QualifiedName(Identifier),MethodDeclaration(function,QualifiedName(Identifier),":",StringType(string),";"),end),";")))
+
+# Procedural types
+
+
+type
+  TNotify = procedure(Sender: TObject) of object;
+  TCompare = function(a, b: Integer): Integer; cdecl;
+  TAction = reference to procedure;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ProcedureType(procedure,Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),of,object),";"),TypeDeclaration(TypeDefName(Identifier),"=",ProcedureType(function,Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier))),";",Modifier,";"),TypeDeclaration(TypeDefName(Identifier),"=",ProcedureType(reference,to,procedure),";")))
+
+# Metaclass and forward class
+
+
+type
+  TFooClass = class of TFoo;
+  TBar = class;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassOfType(class,of,QualifiedName(Identifier)),";"),TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class),";")))
+
+# Packed and file types
+
+
+type
+  TBuffer = packed array[0..255] of Byte;
+  TLog = file of TRecord;
+  TText = file;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ArrayType(packed,array,"[",SubrangeType(Number,"..",Number),"]",of,TypeName(QualifiedName(Identifier))),";"),TypeDeclaration(TypeDefName(Identifier),"=",FileType(file,of,TypeName(QualifiedName(Identifier))),";"),TypeDeclaration(TypeDefName(Identifier),"=",FileType(file),";")))
+
+# Attributes
+
+
+type
+  [Table('people')]
+  TRow = class
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(Attributes(Attribute("[",CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")),"]")),TypeDefName(Identifier),"=",ClassType(class,end),";")))
+
+# Method body inside the class
+
+
+type
+  Node = class
+    data: Integer;
+    constructor Create(d: Integer);
+    begin
+      data := d;
+    end;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",MethodDeclaration(constructor,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",Block(begin,ExpressionStatement(Identifier,":=",Identifier),";",end),";"),end),";")))

@@ -1,0 +1,153 @@
+# Program header
+
+
+program Hello(input, output);
+
+==>
+
+Program(ModuleHeader(program,QualifiedName(Identifier),ProgramParameters("(",Identifier,",",Identifier,")"),";"))
+
+# Unit with sections
+
+
+unit Foo;
+
+interface
+
+uses SysUtils;
+
+implementation
+
+end.
+
+==>
+
+Program(ModuleHeader(unit,QualifiedName(Identifier),";"),SectionMarker(interface),UsesClause(uses,UnitRef(QualifiedName(Identifier)),";"),SectionMarker(implementation),EndDot(end,"."))
+
+# Uses with file names
+
+
+uses Forms in 'forms.pas', SysUtils;
+
+==>
+
+Program(UsesClause(uses,UnitRef(QualifiedName(Identifier),in,StringLiteral),",",UnitRef(QualifiedName(Identifier)),";"))
+
+# Variable section
+
+
+var
+  i, j: Integer;
+  s: string;
+
+==>
+
+Program(VarSection(var,VarDeclaration(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier)),";"),VarDeclaration(DefName(Identifier),":",StringType(string),";")))
+
+# Typed constant
+
+
+const
+  Limit: Integer = 10;
+  Greeting = 'hello';
+
+==>
+
+Program(ConstSection(const,ConstDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),"=",Number,";"),ConstDeclaration(DefName(Identifier),"=",StringLiteral,";")))
+
+# Type declarations
+
+
+type
+  TDigit = 0..9;
+  TName = string[80];
+  TNames = array[1..10] of TName;
+  PNode = ^TNode;
+  TColour = (Red, Green, Blue);
+  TSet = set of TColour;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",SubrangeType(Number,"..",Number),";"),TypeDeclaration(TypeDefName(Identifier),"=",StringType(string,"[",Number,"]"),";"),TypeDeclaration(TypeDefName(Identifier),"=",ArrayType(array,"[",SubrangeType(Number,"..",Number),"]",of,TypeName(QualifiedName(Identifier))),";"),TypeDeclaration(TypeDefName(Identifier),"=",PointerType("^",TypeName(QualifiedName(Identifier))),";"),TypeDeclaration(TypeDefName(Identifier),"=",EnumType("(",EnumMember(Identifier),",",EnumMember(Identifier),",",EnumMember(Identifier),")"),";"),TypeDeclaration(TypeDefName(Identifier),"=",SetType(set,of,TypeName(QualifiedName(Identifier))),";")))
+
+# Procedure with directives
+
+
+procedure Log(const Message: string); cdecl; overload;
+
+==>
+
+Program(Subprogram(procedure,QualifiedName(Identifier),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),";",Modifier,";",Modifier,";"))
+
+# Function definition
+
+
+function Twice(x: Integer): Integer;
+begin
+  Twice := x * 2;
+end;
+
+==>
+
+Program(Subprogram(function,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",Block(begin,ExpressionStatement(Identifier,":=",BinaryExpression(Identifier,MulOp,Number)),";",end),";"))
+
+# Label section and goto
+
+
+label 10;
+begin
+  goto 10;
+10:
+  writeln;
+end.
+
+==>
+
+Program(LabelSection(label,LabelName(Number),";"),MainBlock(Block(begin,GotoStatement(goto,LabelName(Number)),";",LabelledStatement(LabelName(Number),":",ExpressionStatement(Identifier)),";",end),"."))
+
+# External declaration
+
+
+procedure Puts(s: PChar); cdecl; external 'libc' name 'puts';
+
+==>
+
+Program(Subprogram(procedure,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",Modifier,";",external,StringLiteral,name,StringLiteral,";"))
+
+# Generic type and method
+
+
+type
+  generic TBox<T> = class
+    procedure Put(Value: T);
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(generic,TypeDefName(Identifier),TypeParams(TypeArgsStart,TypeParam(Identifier),TypeArgsEnd),"=",ClassType(class,MethodDeclaration(procedure,QualifiedName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";"),end),";")))
+
+# Operator overload
+
+
+operator + (a, b: TVec) r: TVec;
+begin
+end;
+
+==>
+
+Program(Subprogram(operator,OperatorName(AddOp),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),ResultName(Identifier),":",TypeName(QualifiedName(Identifier)),";",Block(begin,end),";"))
+
+# Interface entries stand side by side
+
+
+unit U;
+interface
+procedure A;
+procedure B;
+function C: Integer;
+implementation
+end.
+
+==>
+
+Program(ModuleHeader(unit,QualifiedName(Identifier),";"),SectionMarker(interface),Subprogram(procedure,QualifiedName(Identifier),";"),Subprogram(procedure,QualifiedName(Identifier),";"),Subprogram(function,QualifiedName(Identifier),":",TypeName(QualifiedName(Identifier)),";"),SectionMarker(implementation),EndDot(end,"."))

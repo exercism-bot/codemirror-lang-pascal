@@ -1,0 +1,108 @@
+# Numbers
+
+
+begin
+  a := 42;
+  b := 3.14e-2;
+  c := $FF;
+  d := &777;
+  e := %1010;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",Number),";",ExpressionStatement(Identifier,":=",Number),";",ExpressionStatement(Identifier,":=",Number),";",ExpressionStatement(Identifier,":=",Number),";",ExpressionStatement(Identifier,":=",Number),";",end),"."))
+
+# Strings and character codes
+
+
+begin
+  s := 'it''s here'#13#10;
+  t := #$1B'[0m';
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",StringLiteral(CharCode,CharCode)),";",ExpressionStatement(Identifier,":=",StringLiteral(CharCode)),";",end),"."))
+
+# Operator precedence
+
+
+begin
+  a := 1 + 2 * 3;
+  b := (1 + 2) * 3;
+  c := x div y mod z;
+  d := not p and q or r;
+  e := a in [1, 2, 3];
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",BinaryExpression(Number,AddOp,BinaryExpression(Number,MulOp,Number))),";",ExpressionStatement(Identifier,":=",BinaryExpression(ParenExpression("(",BinaryExpression(Number,AddOp,Number),")"),MulOp,Number)),";",ExpressionStatement(Identifier,":=",BinaryExpression(BinaryExpression(Identifier,div,Identifier),mod,Identifier)),";",ExpressionStatement(Identifier,":=",BinaryExpression(BinaryExpression(UnaryExpression(not,Identifier),and,Identifier),or,Identifier)),";",ExpressionStatement(Identifier,":=",BinaryExpression(Identifier,in,SetLiteral("[",Number,",",Number,",",Number,"]"))),";",end),"."))
+
+# Pointers and members
+
+
+begin
+  a := p^.Field;
+  b := @Handler;
+  c := Items[0].Name;
+  d := Self.Owner;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",MemberExpression(DerefExpression(Identifier,"^"),".",PropertyName(Identifier))),";",ExpressionStatement(Identifier,":=",UnaryExpression("@",Identifier)),";",ExpressionStatement(Identifier,":=",MemberExpression(IndexExpression(Identifier,"[",Argument(Number),"]"),".",PropertyName(Identifier))),";",ExpressionStatement(Identifier,":=",MemberExpression(self,".",PropertyName(Identifier))),";",end),"."))
+
+# Sets and ranges
+
+
+begin
+  s := ['a'..'z', '_'];
+  if c in s then Take;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",SetLiteral("[",StringLiteral,"..",StringLiteral,",",StringLiteral,"]")),";",IfStatement(if,BinaryExpression(Identifier,in,Identifier),then,ExpressionStatement(Identifier)),";",end),"."))
+
+# Type arguments and comparison
+
+
+begin
+  list := TList<Integer>.Create;
+  if a < b then Swap;
+  if count <> 0 then Reset;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",MemberExpression(GenericName(Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),".",PropertyName(Identifier))),";",IfStatement(if,BinaryExpression(Identifier,LtOp,Identifier),then,ExpressionStatement(Identifier)),";",IfStatement(if,BinaryExpression(Identifier,CompareOp,Number),then,ExpressionStatement(Identifier)),";",end),"."))
+
+# Casts and constructors
+
+
+begin
+  s := string(p);
+  o := TFoo.Create(1, 'two');
+  n := nil;
+  b := True;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",CallExpression(TypeAtom(string),ArgumentList("(",Argument(Identifier),")"))),";",ExpressionStatement(Identifier,":=",CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgumentList("(",Argument(Number),",",Argument(StringLiteral),")"))),";",ExpressionStatement(Identifier,":=",nil),";",ExpressionStatement(Identifier,":=",true),";",end),"."))
+
+# Anonymous method
+
+
+begin
+  Handler := procedure
+  begin
+    WriteLn('called');
+  end;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",AnonymousMethod(procedure,Block(begin,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")"))),";",end))),";",end),"."))

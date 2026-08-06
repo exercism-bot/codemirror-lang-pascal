@@ -1,0 +1,141 @@
+# Assignment and call
+
+
+begin
+  x := 1;
+  WriteLn('hi', x:4:2);
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",Number),";",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),",",Argument(Identifier,":",Number,":",Number),")"))),";",end),"."))
+
+# If and else
+
+
+begin
+  if a > b then
+    WriteLn('a')
+  else
+    WriteLn('b');
+end.
+
+==>
+
+Program(MainBlock(Block(begin,IfStatement(if,BinaryExpression(Identifier,GtOp,Identifier),then,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")"))),else,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",end),"."))
+
+# Nested if takes the else
+
+
+begin
+  if a then if b then c else d;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,IfStatement(if,Identifier,then,IfStatement(if,Identifier,then,ExpressionStatement(Identifier),else,ExpressionStatement(Identifier))),";",end),"."))
+
+# Case with ranges
+
+
+begin
+  case c of
+    'a'..'z': WriteLn('lower');
+    '0', '1': WriteLn('digit');
+  else
+    WriteLn('other');
+  end;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,CaseStatement(case,Identifier,of,CaseOption(StringLiteral,"..",StringLiteral,":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",CaseOption(StringLiteral,",",StringLiteral,":",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",else,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")"))),";",end),";",end),"."))
+
+# Loops
+
+
+begin
+  for i := 1 to 10 do Inc(n);
+  for i := 10 downto 1 do Dec(n);
+  for item in list do Use(item);
+  while n > 0 do Dec(n);
+  repeat Dec(n) until n = 0;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ForStatement(for,Identifier,":=",Number,to,Number,do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Identifier),")")))),";",ForStatement(for,Identifier,":=",Number,downto,Number,do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Identifier),")")))),";",ForStatement(for,Identifier,in,Identifier,do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Identifier),")")))),";",WhileStatement(while,BinaryExpression(Identifier,GtOp,Number),do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Identifier),")")))),";",RepeatStatement(repeat,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Identifier),")"))),until,BinaryExpression(Identifier,"=",Number)),";",end),"."))
+
+# With and try
+
+
+begin
+  with Rect do
+    Left := 0;
+  try
+    Run;
+  except
+    on E: Exception do WriteLn(E.Message);
+  end;
+  try
+    Run;
+  finally
+    Free;
+  end;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,WithStatement(with,Identifier,do,ExpressionStatement(Identifier,":=",Number)),";",TryStatement(try,ExpressionStatement(Identifier),";",except,ExceptionHandler(on,Identifier,":",TypeName(QualifiedName(Identifier)),do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(MemberExpression(Identifier,".",PropertyName(Identifier))),")"))),";"),end),";",TryStatement(try,ExpressionStatement(Identifier),";",finally,ExpressionStatement(Identifier),";",end),";",end),"."))
+
+# Raise and inherited
+
+
+procedure TFoo.Go;
+begin
+  inherited;
+  inherited Go;
+  raise Exception.Create('no');
+end;
+
+==>
+
+Program(Subprogram(procedure,QualifiedName(Identifier,".",Identifier),";",Block(begin,InheritedStatement(inherited),";",ExpressionStatement(Inherited(inherited,Identifier)),";",RaiseStatement(raise,CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgumentList("(",Argument(StringLiteral),")"))),";",end),";"))
+
+# Assembler block
+
+
+procedure Fast; assembler;
+asm
+  mov eax, 1
+  add eax, [ebp-4]
+end;
+
+==>
+
+Program(Subprogram(procedure,QualifiedName(Identifier),";",Modifier,";",AsmBlock(asm,AsmBody,end),";"))
+
+# Inline variable
+
+
+begin
+  var total := 0;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,VarStatement(var,DefName(Identifier),":=",Number),";",end),"."))
+
+# Assembler block naming the registers it spoils
+
+
+procedure Fast;
+begin
+  asm
+    movsx rax, b
+  end ['rax'];
+end;
+
+==>
+
+Program(Subprogram(procedure,QualifiedName(Identifier),";",Block(begin,AsmBlock(asm,AsmBody,end,ClobberList("[",StringLiteral,"]")),";",end),";"))
