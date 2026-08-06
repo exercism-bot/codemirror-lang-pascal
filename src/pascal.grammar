@@ -45,6 +45,14 @@
   lambda @right,
   else @right,
   decl,
+  // On the word that opens a subprogram's body or one of its sections, so that
+  // a header carries on rather than ending. It marks the token itself and not
+  // the rule around it: a marker in front of a rule reference does not reach
+  // the shift of the token that rule starts with, which is what a conflict
+  // between reducing a header and shifting `begin` turns on. It sits below
+  // `decl` because a marker inside a rule gives that rule's own reduction the
+  // same precedence, and a `type` section closing after one declaration is
+  // what happens when it sits above.
   body
 }
 
