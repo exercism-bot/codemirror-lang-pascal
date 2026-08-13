@@ -595,7 +595,11 @@ procedureReturn { ":" typeExpression procedureDefault | procedureDefault }
 // an assignment.
 procedureDefault { ("=" | ":=") statement procedureEnd | procedureEnd }
 
-procedureEnd { ";" directiveList }
+procedureEnd { ";" directiveList shortBody? }
+
+// The same one-statement body, behind the directives rather than in front of
+// them: `procedure Foo(var p: Point); extensionmethod := p := q;`.
+shortBody { ("=" | ":=") statement ";" }
 
 // An operator is named by the symbol it overloads, and Free Pascal writes the
 // name of its result before the colon.

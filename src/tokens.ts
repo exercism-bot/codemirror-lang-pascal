@@ -81,7 +81,8 @@ for (const name in terms) {
 // bound or built. They are one term and one colour, because no reader wants
 // `cdecl` and `stdcall` in different ones.
 const modifiers = (
-  "assembler async cdecl compilerproc cppdecl cvar dynamic extdecl far final " +
+  "assembler async cdecl compilerproc cppdecl cvar dynamic extdecl " +
+  "extensionmethod far final " +
   "forward hardfloat inline interrupt iocheck local ms_abi_cdecl ms_abi_default " +
   "mwpascal near noinline noreturn nostackframe overload override pascal " +
   "register reintroduce resident rtlproc safecall saveregisters softfloat " +
