@@ -211,3 +211,11 @@ procedure Each<T>(cond: T -> boolean; act: T -> (); pair: (integer, integer) -> 
 ==>
 
 Program(Subprogram(procedure,MethodName(Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),Parameters("(",Parameter(DefName(Identifier),":",FunctionType(TypeName(QualifiedName(Identifier)),"->",TypeName(QualifiedName(Identifier)))),";",Parameter(DefName(Identifier),":",FunctionType(TypeName(QualifiedName(Identifier)),"->",EmptyParams("(",")"))),";",Parameter(DefName(Identifier),":",FunctionType(EnumType("(",EnumMember(Identifier),",",EnumMember(Identifier),")"),"->",TypeName(QualifiedName(Identifier)))),")"),";"))
+
+# A type that belongs to a generic
+
+var LNodePtr: TAVLTree<T>.PNode;
+
+==>
+
+Program(VarSection(var,VarDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd),".",Identifier),";")))

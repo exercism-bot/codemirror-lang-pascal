@@ -47,6 +47,10 @@
 @precedence {
   deref,
   call @left,
+  // Above `dot`, and only on the dot that follows a generic instantiation where
+  // a type belongs. `new TFoo<T>.Bar` is the one place the two readings meet,
+  // and the type is the one worth having there too.
+  typeDot,
   dot @left,
   pow @right,
   unary,
@@ -286,7 +290,9 @@ arrowSource { EmptyParams | EnumType | namedType }
 
 arrowResult { EmptyParams | typeExpression }
 
-TypeName { dirSpecialize? QualifiedName (!decl TypeArgs | !decl ArgumentList)? }
+// A member of a generic is reached through the instantiation: Free Pascal's own
+// containers write `TAVLTree<T>.PNode` for the node type of a tree of `T`.
+TypeName { dirSpecialize? QualifiedName (!decl TypeArgs (!typeDot "." memberWord)* | !decl ArgumentList)? }
 
 // Where a type has to be a named one, `string` still has to be allowed: it is a
 // reserved word rather than a name, and it is the type half the properties in
@@ -428,7 +434,15 @@ typeConstraint { TypeName | kwClass | kwRecord | kwConstructor }
 // ends the clause, so it cannot also separate two of them.
 WhereClause { dirWhere TypeParam }
 
-TypeArgs { TypeArgsStart typeExpression ("," typeExpression)* TypeArgsEnd }
+TypeArgs { TypeArgsStart typeArg ("," typeArg)* TypeArgsEnd }
+
+// The arguments of an instantiation and the parameters of a generic are the
+// same brackets, and the parser reads both here. A parameter may be held to a
+// constraint, which an argument never is, so the colon is allowed and nothing
+// is lost by allowing it. Only one constraint is read: a comma after it opens
+// the next parameter as far as this rule can tell, and the two readings are the
+// same characters.
+typeArg { namedType ":" typeConstraint | typeExpression }
 
 // ── Class bodies ──────────────────────────────────────────────────────────────
 
@@ -654,8 +668,12 @@ directive {
   dirSyscall syscallEntry
 }
 
-// A library base and an offset into it, either of which may stand alone.
-syscallEntry { QualifiedName Number? | Number }
+// What the Amiga bindings write behind `syscall`: a calling convention, a
+// library base and an offset into that library's jump table, of which only the
+// base is always there. Two numbers stand for a base register and an offset.
+// Nothing in the words themselves says which is which, so the shape is what
+// they are read by.
+syscallEntry { QualifiedName QualifiedName? Number? | Number Number? }
 
 // `external 'libc' name 'printf'` says the body is somebody else's. What
 // follows the word is the library, written as its name or as the handle a

@@ -273,3 +273,19 @@ class operator TPtrWrapper.=(L, R: TPtrWrapper): Boolean;
 ==>
 
 Program(Subprogram(class,operator,OperatorName(Identifier,".","="),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"))
+
+# A generic subprogram whose parameter is held to a constraint
+
+generic procedure DoThis<T: TMyClass>(obj: T);
+
+==>
+
+Program(Subprogram(generic,procedure,MethodName(Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),":",TypeName(QualifiedName(Identifier)),TypeArgsEnd)),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";"))
+
+# A routine reached through a library base and an offset
+
+function Seek64(fh: BPTR): Int64; syscall BaseSysV MOS_DOSBase 1066;
+
+==>
+
+Program(Subprogram(function,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",syscall,QualifiedName(Identifier),QualifiedName(Identifier),Number,";"))
