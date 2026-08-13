@@ -193,3 +193,26 @@ end.
 ==>
 
 Program(ModuleHeader(module,QualifiedName(Identifier),";"),UsesClause(joins,UnitRef(QualifiedName(Identifier)),",",UnitRef(QualifiedName(Identifier)),";"),ConstSection(fixed,ConstDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),"=",Number,";")),MainBlock(Block(begin,end),"."))
+
+# A byte order mark in front of the unit header
+
+﻿unit CastleSound;
+
+interface
+
+implementation
+
+end.
+
+==>
+
+Program(ModuleHeader(unit,QualifiedName(Identifier),";"),SectionMarker(interface),SectionMarker(implementation),EndDot(end,"."))
+
+# An include file holding half a class body
+
+public
+  property Url: String read FUrl write SetUrl;
+
+==>
+
+Program(VisibilitySection(public),PropertyDeclaration(property,DefName(Identifier),":",StringType(string),read,Identifier,write,Identifier,";"))

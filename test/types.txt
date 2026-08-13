@@ -169,3 +169,13 @@ type
 ==>
 
 Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",type,TypeName(QualifiedName(Identifier),ArgumentList("(",Argument(Number),")")),";")))
+
+# An include file holding a piece of a type section
+
+TCastleSound = class(TCastleComponent)
+end;
+PSound = ^TCastleSound;
+
+==>
+
+Program(TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,Heritage("(",TypeName(QualifiedName(Identifier)),")"),end),";"),TypeDeclaration(TypeDefName(Identifier),"=",PointerType("^",TypeName(QualifiedName(Identifier))),";"))
