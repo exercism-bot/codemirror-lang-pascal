@@ -258,11 +258,18 @@ Program(Subprogram(function,MethodName(Identifier),Parameters("(",Parameter(var,
 
 Program(VarDeclaration(DefName(Identifier),":",ProcedureType(function,Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier))),";",Modifier,";"))
 
-# An operator raised to a power, and one that names the type it belongs to
+# An operator raised to a power
 
 operator ** (a, b: FVector) res: FVector; inline;
+
+==>
+
+Program(Subprogram(operator,OperatorName(PowOp),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),ResultName(Identifier),":",TypeName(QualifiedName(Identifier)),";",Modifier,";"))
+
+# An operator that names the type it belongs to
+
 class operator TPtrWrapper.=(L, R: TPtrWrapper): Boolean;
 
 ==>
 
-Program(Subprogram(operator,OperatorName(PowOp),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),ResultName(Identifier),":",TypeName(QualifiedName(Identifier)),";",Modifier,";"),Subprogram(class,operator,OperatorName(Identifier,".","="),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"))
+Program(Subprogram(class,operator,OperatorName(Identifier,".","="),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"))
