@@ -627,10 +627,14 @@ syscallEntry { QualifiedName Number? | Number }
 // follows the word is the library, written as its name or as the handle a
 // variable holds, and never as an expression of any other kind.
 externalSpec {
-  dirExternal (!decl externalLibrary)? (!decl (dirName | dirIndex) externalLibrary)* dirDelayed?
+  dirExternal (!decl externalLibrary)? (!decl (dirName externalLibrary | dirIndex externalEntry))* dirDelayed?
 }
 
 externalLibrary { StringLiteral | QualifiedName }
+
+// OS/2 and Windows both let a library export a routine by number rather than by
+// name, as `external 'DOSCALLS' index 112` does.
+externalEntry { Number | externalLibrary }
 
 // The words that say a name is on its way out, or is only there on one target.
 // They close a declaration, a module header and a subprogram's directive list
@@ -847,7 +851,9 @@ ArgumentName { Identifier }
 
 IndexExpression { expression !call "[" (Argument ("," Argument)*)? "]" }
 
-MemberExpression { expression !dot ("." | "?.") (PropertyName | reservedWord) }
+// Free Pascal names a generic member through the word that stands in front of
+// every other use of one: `TInterlocked.specialize CompareExchange<TList>`.
+MemberExpression { expression !dot ("." | "?.") (dirSpecialize? PropertyName | reservedWord) }
 
 PropertyName { Identifier }
 

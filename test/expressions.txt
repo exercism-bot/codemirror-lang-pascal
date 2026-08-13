@@ -118,3 +118,13 @@ end.
 ==>
 
 Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",RangeExpression(Number,"..",Number)),";",ExpressionStatement(Identifier,":=",ConditionalExpression(Identifier,Number,":",Number)),";",ExpressionStatement(Identifier,":=",BinaryExpression(Identifier,"??",nil)),";",end),"."))
+
+# A generic method reached through a dot
+
+begin
+  old := TInterlocked.specialize CompareExchange<TStringList>(a, b);
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",CallExpression(GenericName(MemberExpression(Identifier,".",specialize,PropertyName(Identifier)),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),ArgumentList("(",Argument(Identifier),",",Argument(Identifier),")"))),";",end),"."))

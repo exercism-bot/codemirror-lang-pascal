@@ -233,3 +233,19 @@ var
 ==>
 
 Program(VarSection(var,VarDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),platform,";")))
+
+# Two modifiers with one semicolon between them and the header
+
+procedure DebugLn(const s: string); cdecl varargs;
+
+==>
+
+Program(Subprogram(procedure,MethodName(Identifier),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),";",Modifier,Modifier,";"))
+
+# A routine the library exports by number
+
+function LogOpen(var Handle: cardinal): longint; cdecl; external 'DOSCALLS' index 112;
+
+==>
+
+Program(Subprogram(function,MethodName(Identifier),Parameters("(",Parameter(var,DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",Modifier,";",external,StringLiteral,index,Number,";"))

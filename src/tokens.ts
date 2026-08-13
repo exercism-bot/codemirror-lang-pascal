@@ -206,15 +206,21 @@ export const leadingModifier = new ExternalTokenizer((input: InputStream, stack:
   if (!stack.canShift(LeadingModifier)) return
   const word = readWord(input, 0)
   if (!modifierSet.has(word)) return
-  const after = skipSpace(input, word.length)
-  const next = readWord(input, after)
-  if (headerWords.test(next) || modifierSet.has(next))
-    return input.acceptToken(LeadingModifier, word.length)
-  // A field: the name it binds, and then the colon or comma of a declaration.
-  if (!next) return
-  const punctuation = input.peek(skipSpace(input, after + next.length))
-  if (punctuation == Ch.Colon || punctuation == Ch.Comma)
-    input.acceptToken(LeadingModifier, word.length)
+  // A run of these words leads something only when something they can lead
+  // stands at the end of it. `cdecl varargs;` closes the header behind it, and
+  // reading its first word as a leading one loses the header and the run both.
+  let at = skipSpace(input, word.length)
+  for (;;) {
+    const next = readWord(input, at)
+    if (!next) return
+    if (headerWords.test(next)) return input.acceptToken(LeadingModifier, word.length)
+    // A field: the name it binds, and then the colon or comma of a declaration.
+    const punctuation = input.peek(skipSpace(input, at + next.length))
+    if (punctuation == Ch.Colon || punctuation == Ch.Comma)
+      return input.acceptToken(LeadingModifier, word.length)
+    if (!modifierSet.has(next)) return
+    at = skipSpace(input, at + next.length)
+  }
 })
 
 /// The lower-cased word at `offset`, or `""` where no word begins there.
