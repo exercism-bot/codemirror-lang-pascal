@@ -48,6 +48,7 @@
   deref,
   call @left,
   dot @left,
+  pow @right,
   unary,
   mul @left,
   add @left,
@@ -576,10 +577,18 @@ procedureName { MethodName | OperatorName }
 // arguments stand in the middle of the name.
 MethodName { Identifier (!decl TypeArgs)? (!decl "." Identifier)* }
 
-OperatorName { operatorSymbol | dirOperator operatorSymbol | dirOperator Identifier }
+// The body of an operator names the type it belongs to in front of the symbol,
+// the way a method does: `class operator TPtrWrapper.=(L, R: TPtrWrapper)`.
+OperatorName {
+  operatorOwner? operatorSymbol |
+  dirOperator operatorOwner? operatorSymbol |
+  dirOperator Identifier
+}
+
+operatorOwner { Identifier (!decl TypeArgs)? "." }
 
 operatorSymbol {
-  AddOp | MulOp | CompareOp | CompoundAssign | LtOp | GtOp | ":=" | "=" |
+  AddOp | MulOp | PowOp | CompareOp | CompoundAssign | LtOp | GtOp | ":=" | "=" |
   kwDiv | kwMod | kwAnd | kwOr | kwXor | kwNot | kwShl | kwShr | kwIn
 }
 
@@ -889,6 +898,7 @@ GenericName { expression !dot TypeArgs }
 UnaryExpression { !unary (kwNot | AddOp | "@") expression }
 
 BinaryExpression {
+  expression !pow PowOp expression |
   expression !mul (MulOp | kwDiv | kwMod | kwAnd | kwShl | kwShr | kwAs) expression |
   expression !add (AddOp | kwOr | kwXor) expression |
   expression !rel (CompareOp | LtOp | GtOp | "=" | "??" | kwIn | kwIs) expression
@@ -995,6 +1005,10 @@ FieldValue { Identifier ":" initializer }
 
   AddOp { "+" | "-" }
   MulOp { "*" | "/" }
+
+  // Free Pascal raises to a power with a doubled star, and binds it tighter
+  // than anything else it has.
+  PowOp { "**" }
   CompareOp { "<>" | "<=" | ">=" | "><" }
   LtOp { "<" }
   GtOp { ">" }
@@ -1014,6 +1028,7 @@ FieldValue { Identifier ":" initializer }
   @precedence { "->", AddOp }
   @precedence { CompoundAssign, AddOp }
   @precedence { CompoundAssign, MulOp }
+  @precedence { PowOp, MulOp }
   @precedence { CompareOp, LtOp }
   @precedence { CompareOp, GtOp }
   @precedence { CompareOp, "=" }

@@ -121,7 +121,7 @@ export const pascalLanguage = LRLanguage.define({
         "ArgumentName/Identifier": t.propertyName,
         "Attribute/...": t.annotation,
 
-        "AddOp MulOp": t.arithmeticOperator,
+        "AddOp MulOp PowOp": t.arithmeticOperator,
         "CompareOp LtOp GtOp =": t.compareOperator,
         ":= CompoundAssign": t.definitionOperator,
         "^ .": t.derefOperator,
