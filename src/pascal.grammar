@@ -205,8 +205,14 @@ VarDeclaration {
   // Where a `var` section and an inline `var` statement are both possible, the
   // semicolon is what tells them apart, and the section is the reading that
   // wants it. Inside a block no section can stand, so no marker is consulted.
-  !decl ";" directiveList
+  !decl ";" directiveList varDeclarationDefault?
 }
+
+// `sel_getName: function(sel: SEL): PAnsiChar; cdecl = nil;` gives a variable
+// its value behind the word that says how the routine it holds is called. The
+// semicolon in the middle of that belongs to the directive, so the declaration
+// carries on past it and ends with one of its own.
+varDeclarationDefault { ("=" | ":=") initializer ";" }
 
 // PascalABC.NET takes the type of a variable from the value it is given, so a
 // declaration carries a type, a value, or both.
@@ -597,7 +603,12 @@ MethodName { Identifier (!decl TypeArgs)? (!decl "." Identifier)* }
 OperatorName {
   operatorOwner? operatorSymbol |
   dirOperator operatorOwner? operatorSymbol |
-  dirOperator Identifier
+  // PascalABC.NET names a conversion rather than a symbol, and gives it type
+  // parameters of its own: `function operator implicit<T>(x: integer): T`. The
+  // angle brackets are read here rather than left to the header, because the
+  // type that owns an operator is written the same way and only the dot or the
+  // bracket behind them says which was meant.
+  dirOperator Identifier (!decl TypeArgs)?
 }
 
 operatorOwner { Identifier (!decl TypeArgs)? "." }

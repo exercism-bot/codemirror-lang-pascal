@@ -289,3 +289,20 @@ function Seek64(fh: BPTR): Int64; syscall BaseSysV MOS_DOSBase 1066;
 ==>
 
 Program(Subprogram(function,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",syscall,QualifiedName(Identifier),QualifiedName(Identifier),Number,";"))
+
+# A conversion operator with type parameters of its own
+
+function operator implicit<T>(x: integer): T;
+
+==>
+
+Program(Subprogram(function,OperatorName(operator,Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"))
+
+# A variable that holds a routine, and starts out holding none
+
+var
+  sel_getName: function(sel: SEL): PAnsiChar; cdecl = nil;
+
+==>
+
+Program(VarSection(var,VarDeclaration(DefName(Identifier),":",ProcedureType(function,Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier))),";",Modifier,"=",nil,";")))
