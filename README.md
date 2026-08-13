@@ -75,23 +75,30 @@ The top level is deliberately looser than a compiler's. An editor is shown
 fragments as often as whole files, so a bare statement, a lone declaration and a
 unit cut off halfway all parse.
 
-Measured against 29054 files of published Pascal, 346 MiB, 92.90% parse with no
+Measured against 36092 files of published Pascal, 433 MiB, 95.02% parse with no
 error node. By project:
 
 | Project | Files | Clean |
 | --- | ---: | ---: |
-| Free Pascal | 17280 | 94.94% |
-| Lazarus | 4310 | 95.92% |
-| PascalABC.NET | 4404 | 85.94% |
-| Castle Game Engine | 1429 | 94.12% |
-| mORMot | 561 | 97.68% |
-| Indy | 556 | 96.22% |
-| Pascal-P6 | 514 | 46.50% |
+| Free Pascal | 22332 | 96.57% |
+| Lazarus | 4976 | 96.32% |
+| PascalABC.NET | 4405 | 90.62% |
+| Castle Game Engine | 2470 | 95.43% |
+| mORMot | 576 | 97.92% |
+| Indy | 803 | 95.89% |
+| Pascal-P6 | 530 | 47.55% |
 
-The five Object Pascal projects together are 95.16% clean. Much of what is left
-in the other two is not meant to parse: 246 of Pascal-P6's 275 failures are its
+The five Object Pascal projects together are 96.44% clean. Much of what is left
+in the other two is not meant to parse: 246 of Pascal-P6's 278 failures are its
 ISO conformance suite, files whose whole purpose is to be rejected, and
-PascalABC.NET keeps a directory of compiler error tests beside its samples.
+PascalABC.NET keeps a directory of compiler error tests beside its samples. Set
+those aside, along with Free Pascal's must-not-compile tests, and 95.70% of the
+remaining 35653 files parse.
+
+The extensions counted are `.pas`, `.pp`, `.inc`, `.dpr`, `.lpr` and `.dpk`. An
+include file is a piece of a unit rather than a unit, and Free Pascal writes
+6752 of them; a Delphi package is a file Delphi compiles. Both are the language
+and both are counted.
 
 The corpus does not ship with this package. Every project in it has its own
 licence, so `npm run corpus` takes the path to your own copy.

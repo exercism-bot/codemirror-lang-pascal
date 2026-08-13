@@ -1,3 +1,50 @@
+## 0.3.0 (2026-08-13)
+
+### Dialects
+
+Free Pascal: the power operator, `extdecl`, an operator whose body names the
+type it belongs to, a type parameter held to a constraint, a member of a
+generic (`TAVLTree<T>.PNode`), a routine a library exports by number, and the
+Amiga bindings' `syscall` with a calling convention in front of the library
+base. Free Pascal's own compiler settled two of these: `compiler/tokens.pas`
+lists the operators that may be overloaded, which is where `**` came from, and
+the absence of `<<` from that table is why the shift written with angle
+brackets is still read as an error.
+
+Objective-C: a protocol somebody else owns, written as
+`objcprotocol external name 'NSAccessibility' (NSObjectProtocol)`.
+
+PascalABC.NET: a function type written as an arrow (`T -> boolean`,
+`(integer, integer) -> real`, `T -> ()`), a choice written in words where a
+value belongs, a body of one statement behind the header, extension methods,
+`lock`, a conversion operator with type parameters of its own, and an operator
+whose type stands in front of the word.
+
+### Reading
+
+An include file that holds a piece of a `var` section, which is how Free
+Pascal writes a library's whole function table. A run of modifiers with no
+semicolon between them (`cdecl varargs;`), which used to lose the header in
+front of it as well. Hint directives on a variable and on a record field, which
+only a constant could carry before. A generic subprogram standing after a type
+section, told from a generic type by a tokenizer, because the reading that
+carries the answer is pruned before the answer arrives. Every reserved word as
+a name behind a dot, rather than the handful that had been listed.
+
+### Coverage
+
+36092 files of published Pascal, 433 MiB. 95.02% parse with no error node, up
+from 89.90%. Of the five projects written in Object Pascal proper, 96.44%.
+
+The measurement now counts `.inc` and `.dpk` alongside `.pas`, `.pp`, `.dpr`
+and `.lpr`. An include file is real Free Pascal and a Delphi package is real
+Delphi, and leaving them out flattered every figure this package has published.
+Against the narrower list the earlier releases used, 94.78%, up from 92.90%.
+
+Set aside from that: 439 files that are meant to fail, being Pascal-P6's
+conformance suite, PascalABC.NET's error tests and Free Pascal's own
+must-not-compile tests. Without them, 95.70% of 35653.
+
 ## 0.2.0 (2026-08-06)
 
 ### Dialects

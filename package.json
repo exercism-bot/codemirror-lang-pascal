@@ -1,6 +1,6 @@
 {
   "name": "@codincod/codemirror-lang-pascal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Pascal language support for the CodeMirror code editor",
   "keywords": [
     "codemirror",
@@ -31,9 +31,9 @@
     "build-debug": "lezer-generator src/pascal.grammar --names -o src/parser.js && cm-buildhelper src/pascal.ts",
     "prepare": "npm run build",
     "test": "npm run build && node --test \"test/*.test.ts\"",
-    "measure": "npm run build && node ../lezer-survey/src/cli.ts measure --group parent",
+    "measure": "npm run build && node ../lezer-survey/src/cli.ts measure --ext .pas,.pp,.inc,.dpr,.lpr,.dpk --group parent",
     "fuzz": "npm run build && node ../lezer-survey/src/cli.ts fuzz",
-    "gaps": "npm run build && node ../lezer-survey/src/cli.ts gaps --group parent"
+    "gaps": "npm run build && node ../lezer-survey/src/cli.ts gaps --ext .pas,.pp,.inc,.dpr,.lpr,.dpk --group parent"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.0.0",
