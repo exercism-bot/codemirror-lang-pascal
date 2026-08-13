@@ -98,6 +98,18 @@ item {
   statement EndDot |
   MainBlock |
   ShortProgramMark |
+  // An include file is a piece of a unit, and Free Pascal's own headers, the
+  // Castle Game Engine and Lazarus all cut a class in half at the visibility
+  // section: the file holds the members and the `class` that owns them is in
+  // the unit that includes it. A property is the member that says so loudest,
+  // since `property` opens nothing else.
+  PropertyDeclaration |
+  VisibilitySection |
+  // The other half of the same habit: the file holds the types and the `type`
+  // that opens the section is in the unit above. A declaration and an
+  // expression statement are the same characters up to the semicolon, so the
+  // marker is what says a type is the reading to take here.
+  !decl TypeDeclaration |
   // An include file is a piece of a unit rather than a unit, and the piece Free
   // Pascal cuts its tables into is the values of an array with nothing around
   // them. The comma is the separator of that list, standing where the semicolon
@@ -169,7 +181,7 @@ TypeDeclaration {
   TypeDefName TypeParams? "=" kwType? typeExpression typePortability* ";" directiveList
 }
 
-TypeDefName { Identifier }
+TypeDefName { Identifier ~declName }
 
 VarSection { (!body kwVar | !body kwThreadvar) VarDeclaration+ }
 
@@ -729,7 +741,7 @@ assignOp { ":=" | CompoundAssign }
 // ── Expressions ───────────────────────────────────────────────────────────────
 
 expression {
-  Identifier |
+  Identifier ~declName |
   literal |
   ParenExpression |
   ArrayConstant |
@@ -883,7 +895,10 @@ FieldValue { Identifier ":" initializer }
 @skip { space | LineComment | BlockComment | CompilerDirective | ElseBranch | Shebang }
 
 @tokens {
-  space { $[ \t\r\n\u{c}]+ }
+  // A byte order mark is skipped rather than read. Delphi and the Castle Game
+  // Engine both write one so that a string literal in the file is taken as
+  // UTF-8, and it stands in front of everything else in the unit.
+  space { ($[ \t\r\n\u{c}] | "\u{feff}")+ }
 
   LineComment { "//" ![\n]* }
 
@@ -898,7 +913,9 @@ FieldValue { Identifier ":" initializer }
   // above, so the precedence below is what tells them apart.
   CompilerDirective { "{$" ![}]* "}" | "(*$" (![*] | "*" ![)])* "*"* "*)" }
 
-  letter { $[a-zA-Z_] | $[\u{a1}-\u{10ffff}] }
+  // The range above the Latin-1 punctuation is a letter, minus the byte order
+  // mark, which is skipped as space and would otherwise start a name.
+  letter { $[a-zA-Z_] | $[\u{a1}-\u{fefe}] | $[\u{ff00}-\u{10ffff}] }
 
   // Free Pascal writes `&begin` for a name that collides with a reserved word.
   identifier { "&"? letter (letter | $[0-9])* }
