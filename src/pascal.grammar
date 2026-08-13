@@ -966,8 +966,15 @@ QualifiedName { Identifier (!decl "." memberWord)* }
 memberWord { Identifier | reservedWord }
 
 reservedWord {
-  kwArray | kwBegin | kwEnd | kwFile | kwLabel | kwSelf | kwSet | kwString |
-  kwType
+  kwAnd | kwArray | kwAs | kwAsm | kwBegin | kwCase | kwClass | kwConst |
+  kwConstructor | kwDestructor | kwDiv | kwDo | kwDownto | kwElse | kwEnd |
+  kwExcept | kwExports | kwFalse | kwFile | kwFinalization | kwFinally | kwFor |
+  kwFunction | kwGoto | kwIf | kwImplementation | kwIn | kwInherited |
+  kwInitialization | kwInterface | kwIs | kwLabel | kwLibrary | kwMod | kwNil |
+  kwNot | kwOf | kwOr | kwPacked | kwProcedure | kwProgram | kwProperty |
+  kwRaise | kwRecord | kwRepeat | kwResourcestring | kwSelf | kwSet | kwShl |
+  kwShr | kwString | kwThen | kwThreadvar | kwTo | kwTrue | kwTry | kwType |
+  kwUnit | kwUntil | kwUses | kwVar | kwWhile | kwWith | kwXor
 }
 
 literal { StringLiteral | Number | kwNil | kwTrue | kwFalse | kwSelf ~selfName }

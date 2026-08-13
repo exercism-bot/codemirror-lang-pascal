@@ -219,3 +219,11 @@ var LNodePtr: TAVLTree<T>.PNode;
 ==>
 
 Program(VarSection(var,VarDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd),".",Identifier),";")))
+
+# A name whose last part is a word Pascal reserves
+
+type X = NUnit.Framework.Is;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",TypeName(QualifiedName(Identifier,".",Identifier,".",is)),";")))
