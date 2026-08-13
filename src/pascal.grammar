@@ -614,6 +614,9 @@ MethodName { Identifier (!decl TypeArgs)? (!decl "." Identifier)* }
 OperatorName {
   operatorOwner? operatorSymbol |
   dirOperator operatorOwner? operatorSymbol |
+  // PascalABC.NET puts the word between the type and the symbol:
+  // `class function datatype.operator+ (a, b: datatype): datatype`.
+  operatorOwner dirOperator operatorSymbol |
   // PascalABC.NET names a conversion rather than a symbol, and gives it type
   // parameters of its own: `function operator implicit<T>(x: integer): T`. The
   // angle brackets are read here rather than left to the header, because the
@@ -733,6 +736,7 @@ statement {
   LabelledStatement |
   VarStatement |
   YieldStatement |
+  LockStatement |
   LoopStatement |
   MatchStatement |
   ExpressionStatement
@@ -748,6 +752,9 @@ MatchOption { expression (dirWhen expression)? ":" statement? }
 
 // PascalABC.NET's generator hands back one value or a whole sequence of them.
 YieldStatement { dirYield dirSequence? expression }
+
+// PascalABC.NET holds a lock over what it runs.
+LockStatement { dirLock expression kwDo statement? }
 
 // A loop that counts and does not say what it counts with.
 LoopStatement { dirLoop expression kwDo statement? }
@@ -1155,7 +1162,7 @@ Identifier { identifier }
   dirInternconst[@name="internconst"],
   dirInternproc[@name="internproc"], dirJoins[@name="joins"],
   dirLocation[@name="location"],
-  dirLoop[@name="loop"], dirMatch[@name="match"],
+  dirLock[@name="lock"], dirLoop[@name="loop"], dirMatch[@name="match"],
   dirMessage[@name="message"], dirModule[@name="module"],
   dirName[@name="name"], dirNested[@name="nested"], dirNew[@name="new"],
   dirNodefault[@name="nodefault"],

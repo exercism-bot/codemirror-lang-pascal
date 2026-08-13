@@ -54,7 +54,7 @@ export const pascalLanguage = LRLanguage.define({
       }),
       styleTags({
         "if then else case of while do repeat until for to downto": t.controlKeyword,
-        "match with when otherwise loop yield foreach": t.controlKeyword,
+        "match with when otherwise lock loop yield foreach": t.controlKeyword,
         "begin end asm try except finally raise goto with in": t.controlKeyword,
         "program unit library package uses joins interface implementation": t.moduleKeyword,
         "initialization finalization exports": t.moduleKeyword,

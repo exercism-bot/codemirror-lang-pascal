@@ -175,3 +175,14 @@ end.
 ==>
 
 Program(MainBlock(Block(begin,ForStatement(foreach,var,Identifier,in,RangeExpression(Number,"..",Number),do,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(Identifier),")")))),";",end),"."))
+
+# A lock held over what runs inside it
+
+begin
+  lock f do
+    x := 1;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,LockStatement(lock,Identifier,do,ExpressionStatement(Identifier,":=",Number)),";",end),"."))

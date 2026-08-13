@@ -330,3 +330,11 @@ procedure Inc(var p: Point; v: Vector); extensionmethod := p := q;
 ==>
 
 Program(Subprogram(procedure,MethodName(Identifier),Parameters("(",Parameter(var,DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),";",Modifier,":=",ExpressionStatement(Identifier,":=",Identifier),";"))
+
+# An operator with its type in front of the word
+
+class function datatype.operator+ (a, b: datatype): datatype;
+
+==>
+
+Program(Subprogram(class,function,OperatorName(Identifier,".",operator,AddOp),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"))
