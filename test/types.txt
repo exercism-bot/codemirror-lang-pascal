@@ -203,3 +203,11 @@ type
 ==>
 
 Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",RecordType(record,FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),deprecated),";",FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",end),";")))
+
+# A function named by its arrow
+
+procedure Each<T>(cond: T -> boolean; act: T -> (); pair: (integer, integer) -> real);
+
+==>
+
+Program(Subprogram(procedure,MethodName(Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),Parameters("(",Parameter(DefName(Identifier),":",FunctionType(TypeName(QualifiedName(Identifier)),"->",TypeName(QualifiedName(Identifier)))),";",Parameter(DefName(Identifier),":",FunctionType(TypeName(QualifiedName(Identifier)),"->",EmptyParams("(",")"))),";",Parameter(DefName(Identifier),":",FunctionType(EnumType("(",EnumMember(Identifier),",",EnumMember(Identifier),")"),"->",TypeName(QualifiedName(Identifier)))),")"),";"))

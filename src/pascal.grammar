@@ -55,6 +55,7 @@
   rel @left,
   cond @right,
   lambda @right,
+  arrow @right,
   else @right,
   decl,
   // On the word that opens a subprogram's body or one of its sections, so that
@@ -252,6 +253,7 @@ typeExpression {
   SequenceType |
   ArrayType |
   EnumType |
+  FunctionType |
   ProcedureType |
   ClassOfType |
   ClassType |
@@ -259,6 +261,23 @@ typeExpression {
   InterfaceType |
   HelperType
 }
+
+// PascalABC.NET names a function by its arrow, with what goes in on the left
+// and what comes out on the right: `T -> boolean`, `(integer, integer) -> real`.
+// An empty pair of brackets stands on either side for the routine that takes
+// nothing, or the one that returns nothing. The right side is a type again, so
+// `T -> S -> R` reads as a function returning a function.
+FunctionType { arrowSource !arrow "->" arrowResult }
+
+// What stands on the left is a name, or an empty pair of brackets, or the
+// bracketed list that is written exactly like an enumeration and cannot be told
+// from one until the arrow behind it. Any other type is left out on purpose: a
+// pointer, a subrange and an array all end in a type of their own, so the
+// parser would have to decide whether the arrow belongs to them or to what
+// encloses them.
+arrowSource { EmptyParams | EnumType | namedType }
+
+arrowResult { EmptyParams | typeExpression }
 
 TypeName { dirSpecialize? QualifiedName (!decl TypeArgs | !decl ArgumentList)? }
 
