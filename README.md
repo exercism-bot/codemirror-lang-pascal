@@ -95,7 +95,8 @@ PascalABC.NET keeps a directory of compiler error tests beside its samples. Set
 those aside, along with Free Pascal's must-not-compile tests, and 95.70% of the
 remaining 35653 files parse.
 
-The extensions counted are `.pas`, `.pp`, `.inc`, `.dpr`, `.lpr` and `.dpk`. An
+The extensions counted are `.pas`, `.pp`, `.inc`, `.dpr`, `.lpr` and `.dpk`,
+which is what `lezer-survey` knows Pascal by and needs no flag to use. An
 include file is a piece of a unit rather than a unit, and Free Pascal writes
 6752 of them; a Delphi package is a file Delphi compiles. Both are the language
 and both are counted.
