@@ -179,3 +179,27 @@ PSound = ^TCastleSound;
 ==>
 
 Program(TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,Heritage("(",TypeName(QualifiedName(Identifier)),")"),end),";"),TypeDeclaration(TypeDefName(Identifier),"=",PointerType("^",TypeName(QualifiedName(Identifier))),";"))
+
+# An Objective-C protocol somebody else owns
+
+type
+  NSAccessibilityRowProtocol = objcprotocol external name 'NSAccessibilityRow' (NSAccessibilityGroupProtocol)
+  required
+    function accessibilityIndex: NSInteger; message 'accessibilityIndex';
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",InterfaceType(objcprotocol,external,name,StringLiteral,Heritage("(",TypeName(QualifiedName(Identifier)),")"),VisibilitySection(required),MethodDeclaration(function,MethodName(Identifier),":",TypeName(QualifiedName(Identifier)),";",message,StringLiteral,";"),end),";")))
+
+# A field on its way out
+
+type
+  TFuseFileInfo = record
+    fh_old: culong deprecated;
+    writepage: cint;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",RecordType(record,FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),deprecated),";",FieldDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),";",end),";")))

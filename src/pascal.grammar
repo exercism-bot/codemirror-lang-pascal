@@ -188,6 +188,7 @@ VarSection { (!body kwVar | !body kwThreadvar) VarDeclaration+ }
 VarDeclaration {
   !decl Attributes?
   DefName ("," DefName)* varDeclarationType
+  typePortability*
   // Where a `var` section and an inline `var` statement are both possible, the
   // semicolon is what tells them apart, and the section is the reading that
   // wants it. Inside a block no section can stand, so no marker is consulted.
@@ -364,7 +365,15 @@ InterfaceType { packedMark? interfaceKind interfaceHeritage }
 
 interfaceKind { kwInterface | dirDispinterface | dirObjcprotocol }
 
-interfaceHeritage { Heritage interfaceGuid | interfaceGuid }
+interfaceHeritage { Heritage interfaceExternal | interfaceExternal }
+
+// An Objective-C protocol belongs to somebody else and says whose it is:
+// `objcprotocol external name 'NSAccessibility' (NSObjectProtocol)`. The parent
+// may stand on either side of that word, which is why a class carries the same
+// pair of rules.
+interfaceExternal { externalSpec externalInterfaceHeritage | interfaceGuid }
+
+externalInterfaceHeritage { Heritage interfaceGuid | interfaceGuid }
 
 interfaceGuid { Guid classEnd | classEnd }
 
@@ -433,6 +442,7 @@ fieldNames {
   DefName ("," DefName)*
   // PascalABC.NET takes a field's type from the value it is given.
   (":" typeExpression (("=" | ":=") initializer)? | ":=" expression)
+  typePortability*
 }
 
 // The variant part of a record, which is a case over a tag whose branches are

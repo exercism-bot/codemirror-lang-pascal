@@ -216,3 +216,20 @@ public
 ==>
 
 Program(VisibilitySection(public),PropertyDeclaration(property,DefName(Identifier),":",StringType(string),read,Identifier,write,Identifier,";"))
+
+# The calling convention the target picks for itself
+
+function isc_array_gen_sdl(p: PISC_STATUS): ISC_STATUS; extdecl; external gdslib;
+
+==>
+
+Program(Subprogram(function,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",Modifier,";",external,QualifiedName(Identifier),";"))
+
+# A variable that is only there on one target
+
+var
+  DirectVideo: boolean platform;
+
+==>
+
+Program(VarSection(var,VarDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),platform,";")))
