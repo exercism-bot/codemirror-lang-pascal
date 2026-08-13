@@ -570,11 +570,14 @@ procedureIntro {
 // PascalABC.NET leaves a constructor unnamed: `constructor(name: string);`.
 // Its tail is narrower than a subprogram's, because a constructor has no result
 // to name, and that is what separates the two readings of `constructor Foo`.
-initialiserKind { kwConstructor | kwDestructor }
+initialiserKind { kwConstructor ~initialiser | kwDestructor ~initialiser }
 
-initialiserTail { Parameters procedureEnd | procedureEnd }
+initialiserTail { Parameters procedureDefault | procedureDefault }
 
-procedureKind { kwProcedure | kwFunction | kwConstructor | kwDestructor | dirOperator }
+procedureKind {
+  kwProcedure | kwFunction | kwConstructor ~initialiser | kwDestructor ~initialiser |
+  dirOperator
+}
 
 procedureTypeParams { TypeParams procedureParams | procedureParams }
 
@@ -586,7 +589,11 @@ procedureResult { ResultName procedureReturn | procedureReturn }
 
 procedureReturn { ":" typeExpression procedureDefault | procedureDefault }
 
-procedureDefault { ("=" | ":=") expression procedureEnd | procedureEnd }
+// PascalABC.NET writes a body of one statement behind the header rather than
+// in a block of its own: `procedure SetW(w: integer) := b.Width := w`. The
+// statement is not an expression, because the one a setter is written with is
+// an assignment.
+procedureDefault { ("=" | ":=") statement procedureEnd | procedureEnd }
 
 procedureEnd { ";" directiveList }
 

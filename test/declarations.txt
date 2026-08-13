@@ -306,3 +306,19 @@ var
 ==>
 
 Program(VarSection(var,VarDeclaration(DefName(Identifier),":",ProcedureType(function,Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier))),";",Modifier,"=",nil,";")))
+
+# A body of one statement, written behind the header
+
+procedure SetW(w: integer) := b.Width := w;
+
+==>
+
+Program(Subprogram(procedure,MethodName(Identifier),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":=",ExpressionStatement(MemberExpression(Identifier,".",PropertyName(Identifier)),":=",Identifier),";"))
+
+# An unnamed constructor with the same
+
+constructor (n: integer) := Num := n;
+
+==>
+
+Program(Subprogram(constructor,Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":=",ExpressionStatement(Identifier,":=",Identifier),";"))
