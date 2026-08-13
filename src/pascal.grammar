@@ -812,7 +812,13 @@ VarStatement {
 // PascalABC.NET takes a tuple apart in one statement: `var (k1, k2) := Roll;`.
 DefNames { "(" DefName ("," DefName)* ")" }
 
-ExpressionStatement { expression (assignOp expression)? }
+ExpressionStatement { expression (assignOp assignedValue)? }
+
+// The value given to something, which is an expression and, in PascalABC.NET,
+// may also be a choice written in words. That choice is not an expression
+// everywhere: at the head of a statement it is the statement of the same words,
+// and reading it as a value there loses the statement.
+assignedValue { expression | IfExpression }
 
 assignOp { ":=" | CompoundAssign }
 
@@ -848,6 +854,11 @@ RangeExpression { expression !range ".." expression }
 // The one place Pascal borrows C's question mark.
 ConditionalExpression { expression !cond "?" expression ":" expression }
 
+// PascalABC.NET writes the same choice in words, and puts it where a value
+// belongs: `Result := if v = 1 then 'yes' else 'no'`. Both branches are always
+// there, which is what keeps it apart from the statement of the same words.
+IfExpression { kwIf expression kwThen assignedValue !else kwElse assignedValue }
+
 // A type standing where a value does. `string` is the one that earns its place:
 // `string(x)` is a cast and `SizeOf(string)` is a size, and both are written
 // every day. The others are left out, because a keyword that can open an
@@ -855,7 +866,7 @@ ConditionalExpression { expression !cond "?" expression ":" expression }
 // statement after it.
 TypeAtom { kwString }
 
-ParenExpression { "(" expression ")" }
+ParenExpression { "(" assignedValue ")" }
 
 SetLiteral { "[" (setElement ("," setElement)*)? "]" ~bracket }
 
@@ -909,7 +920,7 @@ ArgumentList { "(" (Argument ("," Argument)*)? ")" }
 
 // `WriteLn(x:4:2)` is the width and the precision, and it is written nowhere
 // but an argument.
-Argument { ArgumentName ":=" expression | kwVar DefName | expression (":" (expression | MulOp))* }
+Argument { ArgumentName ":=" assignedValue | kwVar DefName | assignedValue (":" (expression | MulOp))* }
 
 ArgumentName { Identifier }
 
@@ -944,7 +955,8 @@ QualifiedName { Identifier (!decl "." memberWord)* }
 memberWord { Identifier | reservedWord }
 
 reservedWord {
-  kwArray | kwEnd | kwFile | kwLabel | kwSelf | kwSet | kwString | kwType
+  kwArray | kwBegin | kwEnd | kwFile | kwLabel | kwSelf | kwSet | kwString |
+  kwType
 }
 
 literal { StringLiteral | Number | kwNil | kwTrue | kwFalse | kwSelf ~selfName }
@@ -960,7 +972,7 @@ StringLiteral { (stringPiece | CharCode) (!decl (stringPiece | CharCode))* }
 // wanted and a tuple where PascalABC.NET wants one, and they are written the
 // same way, so `expression` carries both and `initializer` adds only the record
 // form, which nothing else can be.
-initializer { expression | RecordConstant }
+initializer { assignedValue | RecordConstant }
 
 ArrayConstant {
   "(" initializer ("," initializer)+ ")" |

@@ -128,3 +128,23 @@ end.
 ==>
 
 Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",CallExpression(GenericName(MemberExpression(Identifier,".",specialize,PropertyName(Identifier)),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),ArgumentList("(",Argument(Identifier),",",Argument(Identifier),")"))),";",end),"."))
+
+# A choice standing where a value belongs
+
+begin
+  Result := if v = 1 then 'yes' else 'no';
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(Identifier,":=",IfExpression(if,BinaryExpression(Identifier,"=",Number),then,StringLiteral,else,StringLiteral)),";",end),"."))
+
+# A member called begin
+
+begin
+  Sun.AnimRotate(OrtZ).Forever.Begin;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(MemberExpression(MemberExpression(CallExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),ArgumentList("(",Argument(Identifier),")")),".",PropertyName(Identifier)),".",begin)),";",end),"."))
