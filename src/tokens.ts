@@ -4,6 +4,7 @@ import {
   AsmBody,
   DirectiveBracket,
   ElseBranch,
+  GenericSubprogram,
   LeadingModifier,
   LtOp,
   Modifier,
@@ -192,6 +193,24 @@ export const directiveBracket = new ExternalTokenizer((input: InputStream, stack
   if (!bracketWords.test(readWord(input, skipSpace(input, 1)))) return
   input.advance()
   input.acceptToken(DirectiveBracket)
+})
+
+// The words a generic subprogram opens with, behind the word `generic`.
+const genericHeaderWords = /^(class|constructor|destructor|function|operator|procedure)$/
+
+/// The `generic` of `generic procedure Sort<T>(...)`, told from the one of
+/// `generic TList<T> = class`.
+///
+/// Both stand where a type section is running, and the parser has to close that
+/// section before it can read a subprogram. Which it should do lies one word
+/// past the word it is looking at, so the grammar cannot say it and a marker
+/// does not help: the reading that would have carried the answer is pruned
+/// before the answer arrives. A token that has already looked settles it.
+export const genericSubprogram = new ExternalTokenizer((input: InputStream, stack: Stack) => {
+  if (!stack.canShift(GenericSubprogram)) return
+  if (readWord(input, 0) != "generic") return
+  if (!genericHeaderWords.test(readWord(input, skipSpace(input, 7)))) return
+  input.acceptToken(GenericSubprogram, 7)
 })
 
 // The words a header opens with, after the modifiers in front of it.

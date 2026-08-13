@@ -77,6 +77,7 @@
 @external tokens elseBranch from "./tokens" { ElseBranch }
 @external tokens publicExport from "./tokens" { PublicExport }
 @external tokens directiveBracket from "./tokens" { DirectiveBracket }
+@external tokens genericSubprogram from "./tokens" { GenericSubprogram[@name="generic"] }
 @external tokens leadingModifier from "./tokens" { LeadingModifier }
 @external tokens asmBlock from "./tokens" { AsmBody }
 @external tokens angles from "./tokens" { TypeArgsStart, TypeArgsEnd }
@@ -556,8 +557,8 @@ procedureHeader { Attributes? leadingModifiers }
 leadingModifiers { LeadingModifier leadingModifiers | procedureIntro }
 
 procedureIntro {
-  dirGeneric? kwClass? procedureKind procedureName procedureTypeParams |
-  dirGeneric? kwClass? initialiserKind initialiserTail
+  GenericSubprogram? kwClass? procedureKind procedureName procedureTypeParams |
+  GenericSubprogram? kwClass? initialiserKind initialiserTail
 }
 
 // PascalABC.NET leaves a constructor unnamed: `constructor(name: string);`.
