@@ -111,6 +111,12 @@ item {
   // expression statement are the same characters up to the semicolon, so the
   // marker is what says a type is the reading to take here.
   !decl TypeDeclaration |
+  // And the third: the file holds the variables, or the fields of a record, and
+  // the word that opens the section is in the unit above. Free Pascal writes a
+  // library's whole function table this way, one name and one procedural type
+  // per line, behind an `{$ifdef}` the include file never sees the other side
+  // of.
+  !decl VarDeclaration |
   // An include file is a piece of a unit rather than a unit, and the piece Free
   // Pascal cuts its tables into is the values of an array with nothing around
   // them. The comma is the separator of that list, standing where the semicolon
@@ -217,7 +223,7 @@ ConstDeclaration {
 
 LabelSection { !body kwLabel LabelName ("," LabelName)* ";" }
 
-LabelName { Identifier | Number }
+LabelName { Identifier ~declName | Number }
 
 ExportsSection { kwExports ExportItem ("," ExportItem)* ";" }
 
@@ -230,7 +236,7 @@ ContainsClause { dirContains UnitRef ("," UnitRef)* ";" }
 
 // Free Pascal's Objective-C bindings name a parameter `self`, which is a
 // reserved word everywhere it is read rather than declared.
-DefName { Identifier | kwSelf }
+DefName { Identifier ~declName | kwSelf ~selfName }
 
 // An RTTI attribute reads like a set constructor and stands where a
 // declaration does, which is the one place a set constructor cannot.
@@ -901,7 +907,7 @@ reservedWord {
   kwArray | kwEnd | kwFile | kwLabel | kwSelf | kwSet | kwString | kwType
 }
 
-literal { StringLiteral | Number | kwNil | kwTrue | kwFalse | kwSelf }
+literal { StringLiteral | Number | kwNil | kwTrue | kwFalse | kwSelf ~selfName }
 
 // `'Total: '#9'%d'` is one string written in pieces, and the pieces are glued
 // wherever they are found, rather than the first one standing alone and the

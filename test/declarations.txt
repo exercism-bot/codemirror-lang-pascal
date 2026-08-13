@@ -249,3 +249,11 @@ function LogOpen(var Handle: cardinal): longint; cdecl; external 'DOSCALLS' inde
 ==>
 
 Program(Subprogram(function,MethodName(Identifier),Parameters("(",Parameter(var,DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";",Modifier,";",external,StringLiteral,index,Number,";"))
+
+# An include file holding a piece of a var section
+
+  htmlTagLookup: function(tag: xmlCharPtr): htmlElemDescPtr; EXTDECL;
+
+==>
+
+Program(VarDeclaration(DefName(Identifier),":",ProcedureType(function,Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier))),";",Modifier,";"))
