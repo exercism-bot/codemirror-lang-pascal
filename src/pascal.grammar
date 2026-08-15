@@ -1042,7 +1042,7 @@ reservedWord {
   kwUnit | kwUntil | kwUses | kwVar | kwWhile | kwWith | kwXor
 }
 
-literal { StringLiteral | Number | kwNil | kwTrue | kwFalse | kwSelf ~selfName }
+literal { StringLiteral | Number | MacroDirective | kwNil | kwTrue | kwFalse | kwSelf ~selfName }
 
 // `'Total: '#9'%d'` is one string written in pieces, and the pieces are glued
 // wherever they are found, rather than the first one standing alone and the
@@ -1088,6 +1088,13 @@ FieldValue { Identifier ":" initializer }
   // so is the parenthesised form of it. Both spellings also match the comment
   // above, so the precedence below is what tells them apart.
   CompilerDirective { "{$" ![}]* "}" | "(*$" (![*] | "*" ![)])* "*"* "*)" }
+
+  // `{$I %FILE%}` is not an include but a value. Free Pascal expands the macros
+  // between the percent signs to the file being compiled, the date it was
+  // compiled on and the compiler's own version, and a unit writes one where a
+  // string belongs: `__FILE__ = {$INCLUDE %FILE%};`. Every other directive is
+  // skipped, so this one is told from them by the shape of what it holds.
+  MacroDirective { "{$" $[a-zA-Z]+ $[ \t]* "%" $[a-zA-Z0-9_]+ "%" $[ \t]* "}" }
 
   // The range above the Latin-1 punctuation is a letter, minus the byte order
   // mark, which is skipped as space and would otherwise start a name.
@@ -1144,7 +1151,7 @@ FieldValue { Identifier ":" initializer }
 
   "##" "->" ":=" ".." "??" "?." "(" ")" "[" "]" "," ";" ":" "." "^" "@" "="
 
-  @precedence { CompilerDirective, BlockComment, MulOp, "(" }
+  @precedence { MacroDirective, CompilerDirective, BlockComment, MulOp, "(" }
   @precedence { LineComment, MulOp }
   @precedence { "##", CharCode }
   @precedence { CharCode, "^" }

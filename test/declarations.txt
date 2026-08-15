@@ -424,3 +424,14 @@ type
 
 Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,VisibilitySection(public),MethodDeclaration(function,MethodName(Identifier,".",Identifier,".",Identifier,".",Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd),".",Identifier),":",TypeName(QualifiedName(Identifier),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),";"),end),";")))
 
+
+# A macro directive standing where a value belongs
+
+const
+  __FILE__ = {$INCLUDE %FILE%};
+  Built = {$I %DATE%};
+
+==>
+
+Program(ConstSection(const,ConstDeclaration(DefName(Identifier),"=",MacroDirective,";"),ConstDeclaration(DefName(Identifier),"=",MacroDirective,";")))
+
