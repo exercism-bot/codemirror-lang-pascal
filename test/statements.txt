@@ -221,3 +221,30 @@ end.
 ==>
 
 Program(MainBlock(Block(begin,IfStatement(if,GenericName(MemberExpression(Identifier,".",PropertyName(Identifier)),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),then,ExpressionStatement(Identifier)),";",end),"."))
+
+# A semicolon typed in front of an else
+
+begin
+  if primo then
+    writeln('a');
+  else
+    writeln('b');
+end.
+
+==>
+
+Program(MainBlock(Block(begin,IfStatement(if,Identifier,then,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")"))),ElseSemi,else,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")))),";",end),"."))
+
+# The semicolon a case option really does end on
+
+begin
+  case x of
+    1: foo;
+    else bar;
+  end;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,CaseStatement(case,Identifier,of,CaseOption(Number,":",ExpressionStatement(Identifier)),";",else,ExpressionStatement(Identifier),";",end),";",end),"."))
+

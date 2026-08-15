@@ -75,6 +75,7 @@
 }
 
 @external tokens elseBranch from "./tokens" { ElseBranch }
+@external tokens elseSemicolon from "./tokens" { ElseSemi }
 @external tokens publicExport from "./tokens" { PublicExport }
 @external tokens directiveBracket from "./tokens" { DirectiveBracket }
 @external tokens genericSubprogram from "./tokens" { GenericSubprogram[@name="generic"] }
@@ -826,7 +827,10 @@ ClobberList { "[" (StringLiteral ("," StringLiteral)*)? "]" }
 
 // The `else` belongs to the nearest `if` that has not got one, which is what a
 // right-associative precedence on the branch says.
-IfStatement { kwIf expression kwThen statement? (!else kwElse statement?)? }
+// The semicolon in front of the `else` is nobody's: it is the one a hand types
+// out of habit, and tokens.ts hands it over as its own token so that the one
+// between two statements is left alone. See the note there.
+IfStatement { kwIf expression kwThen statement? (!else ElseSemi? kwElse statement?)? }
 
 CaseStatement { kwCase expression kwOf caseOptions ((kwElse | dirOtherwise) ":"? statements)? kwEnd }
 

@@ -4,6 +4,7 @@ import {
   AsmBody,
   DirectiveBracket,
   ElseBranch,
+  ElseSemi,
   GenericSubprogram,
   LeadingModifier,
   LtOp,
@@ -416,6 +417,35 @@ function followsTypeArgs(word: string) {
     word == "of"
   )
 }
+
+/// The semicolon somebody put in front of an `else`.
+///
+/// `if a then b; else c` is a syntax error to every Pascal compiler there is,
+/// and it is written all the same: the semicolon ends a statement everywhere
+/// else in the language, and a hand that has typed a hundred of them types one
+/// more. An editor that greys out the rest of the file over it is no use to the
+/// person about to fix it.
+///
+/// The grammar cannot ask for the semicolon itself, because the one that
+/// separates two statements is the same character in the same place, and a rule
+/// that took either would leave every statement list ambiguous. So the question
+/// is settled here, where the `else` behind it can be seen, and only where the
+/// parser has an `else` still to come.
+export const elseSemicolon = new ExternalTokenizer(
+  (input: InputStream, stack: Stack) => {
+    if (input.next != Ch.Semicolon || !stack.canShift(ElseSemi)) return
+    let pos = 1
+    for (;;) {
+      const ch = input.peek(pos)
+      if (ch != Ch.Space && ch != Ch.Tab && ch != Ch.Newline && ch != Ch.Return) break
+      pos++
+    }
+    if (wordAt(input, pos) != "else" || isWordChar(input.peek(pos + 4))) return
+    input.advance()
+    input.acceptToken(ElseSemi)
+  },
+  {contextual: true}
+)
 
 /// The word at `offset`, lower-cased, or `""` where there is no word there.
 function wordAt(input: InputStream, offset: number) {
