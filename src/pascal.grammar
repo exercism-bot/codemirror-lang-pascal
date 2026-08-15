@@ -456,7 +456,7 @@ typeConstraint { TypeName | kwClass | kwRecord | kwConstructor }
 // ends the clause, so it cannot also separate two of them.
 WhereClause { dirWhere TypeParam }
 
-TypeArgs { TypeArgsStart typeArg ("," typeArg)* TypeArgsEnd }
+TypeArgs { TypeArgsStart typeArg ((","  | ";") typeArg)* TypeArgsEnd }
 
 // The arguments of an instantiation and the parameters of a generic are the
 // same brackets, and the parser reads both here. A parameter may be held to a
@@ -464,7 +464,10 @@ TypeArgs { TypeArgsStart typeArg ("," typeArg)* TypeArgsEnd }
 // is lost by allowing it. A comma after a constraint opens the next parameter
 // as far as this rule can tell, and the two readings are the same characters;
 // `constructor` is the exception, because no argument is that word, and
-// `<T: class, constructor>` is how Delphi asks for a type it can build.
+// `<T: class, constructor>` is how Delphi asks for a type it can build. The
+// semicolon is here for the same reason the colon is: where two parameters are
+// each held to something, it is the semicolon that separates them and the comma
+// that separates what one of them is held to.
 typeArg { namedType ":" typeConstraint | kwConstructor | typeExpression }
 
 // ── Class bodies ──────────────────────────────────────────────────────────────
@@ -525,16 +528,32 @@ VariantClause {
 variantFields { (FieldDeclaration ";")* (FieldDeclaration | VariantPart)? }
 
 PropertyDeclaration {
-  Attributes? (dirAuto | kwClass | LeadingModifier)? kwProperty DefName PropertyParams? (":" namedType)?
+  Attributes? (dirAuto | kwClass | LeadingModifier)? kwProperty PropertyDefName
+  PropertyParams? (":" propertyType)?
   propertySpecifier* ";" directiveList
+}
+
+// A class implementing two interfaces that ask for the same name says which one
+// each property answers: `property IEnumerator.Current: object read nil`.
+PropertyDefName[@name=DefName] { methodOwner* Identifier }
+
+// A property is named after a field and typed like one, so where the field
+// behind it is an array the property says so too. What the array holds is a
+// name rather than a type of any kind: a class written out here would bring its
+// `external` clause with it, and `index` reads as that clause's or as the
+// property's own with nothing to say which.
+propertyType { namedType | PropertyArrayType }
+
+PropertyArrayType[@name=ArrayType] {
+  packedMark? kwArray ("[" arrayIndexList "]")? kwOf propertyType
 }
 
 PropertyParams { "[" Parameter (";" Parameter)* "]" }
 
 propertySpecifier {
   dirIndex expression |
-  dirRead expression? |
-  dirWrite expression? |
+  dirRead (Block | expression)? |
+  dirWrite (Block | expression)? |
   dirStored expression |
   dirImplements QualifiedName ("," QualifiedName)* |
   dirDispid expression |
@@ -611,7 +630,12 @@ procedureReturn { ":" typeExpression procedureDefault | procedureDefault }
 // an assignment.
 procedureDefault { ("=" | ":=") statement procedureEnd | procedureEnd }
 
-procedureEnd { ";" directiveList shortBody? }
+// A header translated from a C one puts the calling convention against the
+// return type and the semicolon after both: `function glfwInit: integer cdecl;
+// external GLFW_DLL;`. Free Pascal reads the word there as readily as it reads
+// it behind the semicolon, and the OpenSSL and SDL headers are written this way
+// from end to end.
+procedureEnd { (!decl Modifier)* ";" directiveList shortBody? }
 
 // The same one-statement body, behind the directives rather than in front of
 // them: `procedure Foo(var p: Point); extensionmethod := p := q;`.
@@ -622,8 +646,16 @@ shortBody { ("=" | ":=") statement ";" }
 procedureName { MethodName | OperatorName }
 
 // `constructor TFoo<T>.Create` defines a method of a generic type, so the type
-// arguments stand in the middle of the name.
-MethodName { Identifier (!decl TypeArgs)? (!decl "." Identifier)* }
+// arguments stand in the middle of the name. They may stand at any joint of it
+// and not only the first: a method that answers one interface of several names
+// the interface in front of itself, and PascalABC.NET writes the whole path,
+// `System.Collections.Generic.IEnumerable<T>.GetEnumerator`.
+MethodName { methodOwner* Identifier (!decl TypeArgs)? }
+
+// What a method belongs to, written out in front of it. Each step of the path
+// may carry type arguments of its own, and the last of them belongs to the
+// method rather than to the path.
+methodOwner { Identifier (!decl TypeArgs)? !decl "." }
 
 // The body of an operator names the type it belongs to in front of the symbol,
 // the way a method does: `class operator TPtrWrapper.=(L, R: TPtrWrapper)`.

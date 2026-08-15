@@ -363,3 +363,64 @@ end.
 ==>
 
 Program(ModuleHeader(package,QualifiedName(Identifier),";"),ContainsClause(contains,UnitRef(QualifiedName(Identifier),in,StringLiteral),";"),AssemblyAttribute("[",AttributeTarget(Identifier),":",CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")),"]"),EndDot(end,"."))
+
+# A property is typed like the field behind it, an array included
+
+type
+  T = class
+    property Labels: array of integer read fLabels;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,PropertyDeclaration(property,DefName(Identifier),":",ArrayType(array,of,TypeName(QualifiedName(Identifier))),read,Identifier,";"),end),";")))
+
+# A class implementing two interfaces says which one each property answers
+
+type
+  T = class
+    property IEnumerator.Current: object read nil;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,PropertyDeclaration(property,DefName(Identifier,".",Identifier),":",TypeName(QualifiedName(Identifier)),read,nil,";"),end),";")))
+
+# An accessor may be a block rather than a name
+
+type
+  T = class
+    property X: real read b1.x write begin b1.x := value; end;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,PropertyDeclaration(property,DefName(Identifier),":",TypeName(QualifiedName(Identifier)),read,MemberExpression(Identifier,".",PropertyName(Identifier)),write,Block(begin,ExpressionStatement(MemberExpression(Identifier,".",PropertyName(Identifier)),":=",Identifier),";",end),";"),end),";")))
+
+# A header translated from C puts the calling convention against the return type
+
+function glfwInit: integer cdecl; external GLFW_DLL;
+
+==>
+
+Program(Subprogram(function,MethodName(Identifier),":",TypeName(QualifiedName(Identifier)),Modifier,";",external,QualifiedName(Identifier),";"))
+
+# Two parameters of one generic are separated by a semicolon
+
+function Get<TResult: class, constructor; TParams: TUrlParam>(const E: string): TResult; overload;
+
+==>
+
+Program(Subprogram(function,MethodName(Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),":",class,",",constructor,";",TypeName(QualifiedName(Identifier)),":",TypeName(QualifiedName(Identifier)),TypeArgsEnd)),Parameters("(",Parameter(const,DefName(Identifier),":",StringType(string)),")"),":",TypeName(QualifiedName(Identifier)),";",Modifier,";"))
+
+# A method answering one interface of several names the whole path
+
+type
+  T = class
+    public function System.Collections.Generic.IEnumerable<T>.GetEnumerator: IEnumerator<T>;
+  end;
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,VisibilitySection(public),MethodDeclaration(function,MethodName(Identifier,".",Identifier,".",Identifier,".",Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd),".",Identifier),":",TypeName(QualifiedName(Identifier),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),";"),end),";")))
+

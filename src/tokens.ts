@@ -440,6 +440,10 @@ function isTypeChar(ch: number) {
     ch == Ch.Caret ||
     // A constraint on a type parameter: `<T: TMyClass>`.
     ch == Ch.Colon ||
+    // Two parameters of one generic, each held to something of its own:
+    // `<TResult: class, constructor; TParams: TUrlParam>`. The comma separates
+    // what one parameter is held to and the semicolon separates the parameters.
+    ch == Ch.Semicolon ||
     ch == Ch.Amp
   )
 }
