@@ -186,3 +186,38 @@ end.
 ==>
 
 Program(MainBlock(Block(begin,LockStatement(lock,Identifier,do,ExpressionStatement(Identifier,":=",Number)),";",end),"."))
+
+# A closure that declares locals of its own
+
+begin
+  Run(procedure
+  var
+    S: string;
+  begin
+    S := 'x';
+  end);
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ExpressionStatement(CallExpression(Identifier,ArgumentList("(",Argument(AnonymousMethod(procedure,VarSection(var,VarDeclaration(DefName(Identifier),":",StringType(string),";")),Block(begin,ExpressionStatement(Identifier,":=",StringLiteral),";",end))),")"))),";",end),"."))
+
+# A constant declared where a statement belongs
+
+begin
+  const S = Text.ToLower;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,ConstStatement(const,DefName(Identifier),"=",MemberExpression(Identifier,".",PropertyName(Identifier))),";",end),"."))
+
+# A generic reached through a dot, in front of a word that ends the condition
+
+begin
+  if Value.AsType<Boolean> then Run;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,IfStatement(if,GenericName(MemberExpression(Identifier,".",PropertyName(Identifier)),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),then,ExpressionStatement(Identifier)),";",end),"."))

@@ -374,7 +374,8 @@ function genericAhead(input: InputStream) {
       if (--depth == 0) {
         let after = pos + 1
         while (input.peek(after) == Ch.Space || input.peek(after) == Ch.Tab) after++
-        return closesTypeArgs(input.peek(after))
+        if (closesTypeArgs(input.peek(after))) return true
+        return followsTypeArgs(wordAt(input, after))
       }
     } else if (!isTypeChar(ch)) {
       return false
@@ -399,6 +400,32 @@ function closesTypeArgs(ch: number) {
     ch == Ch.Gt ||
     ch == Ch.EOF
   )
+}
+
+/// The words that can stand after a list of type arguments and cannot stand
+/// after a comparison, because a comparison would have nothing on its right.
+/// `if Value.AsType<Boolean> then` is the line they are here for.
+function followsTypeArgs(word: string) {
+  return (
+    word == "then" ||
+    word == "do" ||
+    word == "else" ||
+    word == "end" ||
+    word == "to" ||
+    word == "downto" ||
+    word == "of"
+  )
+}
+
+/// The word at `offset`, lower-cased, or `""` where there is no word there.
+function wordAt(input: InputStream, offset: number) {
+  let word = ""
+  for (let pos = offset; word.length < 8; pos++) {
+    const ch = input.peek(pos)
+    if (!isWordChar(ch)) break
+    word += String.fromCharCode(ch).toLowerCase()
+  }
+  return word
 }
 
 /// What may stand inside a list of type arguments: names, the dots of a

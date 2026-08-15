@@ -1,3 +1,29 @@
+## 0.5.0 (2026-08-15)
+
+Five readings real Pascal has and this did not.
+
+A closure may declare locals of its own between its header and its body, which
+is what Delphi's threading and messaging code is written with. A constant may
+be declared where a statement belongs, and its value is any expression the
+block can work out. A type parameter may be held to `constructor` as well as to
+`class`, so `<T: class, constructor>` reads as the one constraint list it is.
+An attribute may name what it belongs to, and a run of `[assembly: ...]` on its
+own is a declaration. `namespace RemObjects.Calendar;` opens an Oxygene unit.
+
+The angle brackets read one word further: a `>` in front of `then`, `do`,
+`else`, `end`, `to`, `downto` or `of` closes a list of type arguments, because
+a comparison in front of any of those has nothing on its right.
+
+94.29% of 13111 published files parse with no error node, up from 90.22%.
+
+## 0.4.0 (2026-08-15)
+
+A lock statement, an operator named after the type it belongs to, an extension
+method whose body is one statement written behind the header, a choice written
+in words where a value belongs, and every reserved word read as a name behind a
+dot. The extension list comes from the corpus harness rather than being
+repeated here.
+
 ## 0.3.0 (2026-08-13)
 
 ### Dialects

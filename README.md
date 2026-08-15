@@ -101,6 +101,16 @@ include file is a piece of a unit rather than a unit, and Free Pascal writes
 6752 of them; a Delphi package is a file Delphi compiles. Both are the language
 and both are counted.
 
+Measured a second way, against 13111 files the extensions gather from anywhere
+rather than from seven named projects, 94.29% parse with no error node. That
+corpus is the harder of the two: it holds every dialect at once, and what still
+fails in it is mostly one file of one dialect at a time. Getting it there meant
+teaching the grammar the anonymous method that declares locals, the constant
+declared where a statement belongs, `<T: class, constructor>`, the attribute
+that names what it belongs to, and the Oxygene namespace header, and getting
+Puppet, Terraform, ppremake and a suite of files written to be rejected out of
+the corpus, `.pp` being an extension four languages answer to.
+
 The corpus does not ship with this package. Every project in it has its own
 licence, so `npm run corpus` takes the path to your own copy.
 

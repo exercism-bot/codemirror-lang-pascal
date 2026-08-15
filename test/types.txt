@@ -227,3 +227,15 @@ type X = NUnit.Framework.Is;
 ==>
 
 Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",TypeName(QualifiedName(Identifier,".",Identifier,".",is)),";")))
+
+# A generic parameter held to a type it can build
+
+type
+  T = class
+    class function F<X: class, constructor>(a: Integer): X;
+  end;
+begin end.
+
+==>
+
+Program(TypeSection(type,TypeDeclaration(TypeDefName(Identifier),"=",ClassType(class,MethodDeclaration(class,function,MethodName(Identifier,TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),":",class,",",constructor,TypeArgsEnd)),Parameters("(",Parameter(DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"),end),";")),MainBlock(Block(begin,end),"."))

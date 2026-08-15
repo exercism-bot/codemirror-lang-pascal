@@ -142,10 +142,12 @@ MainBlock { (Block | AsmBlock) "." }
 // the parser guessing at every one of them whether it had reached the end of
 // the section, since a declaration is a perfectly good thing to find at the top
 // level of a program too. Nothing on a screen is coloured differently for it.
-SectionMarker { kwInterface | kwImplementation | kwInitialization | kwFinalization }
+// The semicolon is nobody's, and a unit that writes `finalization;` still
+// closes on the `end.` that follows.
+SectionMarker { (kwInterface | kwImplementation | kwInitialization | kwFinalization) ";"? }
 
 ModuleHeader {
-  (kwProgram | kwUnit | kwLibrary | dirModule | dirPackage)
+  (kwProgram | kwUnit | kwLibrary | dirModule | dirNamespace | dirPackage)
   moduleName ProgramParameters? typePortability* ";"
 }
 
@@ -171,6 +173,9 @@ declaration {
   RequiresClause |
   ContainsClause |
   Subprogram |
+  // An attribute with nothing under it belongs to the whole assembly, and a
+  // Delphi package file writes a run of them where a declaration would go.
+  AssemblyAttribute |
   WhereClause ";"
 }
 
@@ -230,7 +235,7 @@ ConstDeclaration {
   !decl Attributes?
   DefName (":" typeExpression)? "=" initializer
   typePortability*
-  ";" directiveList
+  !decl ";" directiveList
 }
 
 LabelSection { !body kwLabel LabelName ("," LabelName)* ";" }
@@ -257,7 +262,14 @@ Attributes { Attribute+ }
 // An attribute and a set constructor are the same brackets, and which one is
 // meant is only known once the parser has read past the closing one. The marker
 // lets it carry both readings until then.
-Attribute { "[" setElement ("," setElement)* "]" ~bracket }
+Attribute { "[" (AttributeTarget ":")? setElement ("," setElement)* "]" ~bracket }
+
+// An attribute that says what it is attached to belongs to that and not to the
+// next declaration, and a Delphi package file writes a run of them on their
+// own: `[assembly: AssemblyVersion('1.0')]` is the whole unit's.
+AssemblyAttribute { "[" AttributeTarget ":" setElement ("," setElement)* !decl "]" }
+
+AttributeTarget { Identifier }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -446,10 +458,11 @@ TypeArgs { TypeArgsStart typeArg ("," typeArg)* TypeArgsEnd }
 // The arguments of an instantiation and the parameters of a generic are the
 // same brackets, and the parser reads both here. A parameter may be held to a
 // constraint, which an argument never is, so the colon is allowed and nothing
-// is lost by allowing it. Only one constraint is read: a comma after it opens
-// the next parameter as far as this rule can tell, and the two readings are the
-// same characters.
-typeArg { namedType ":" typeConstraint | typeExpression }
+// is lost by allowing it. A comma after a constraint opens the next parameter
+// as far as this rule can tell, and the two readings are the same characters;
+// `constructor` is the exception, because no argument is that word, and
+// `<T: class, constructor>` is how Delphi asks for a type it can build.
+typeArg { namedType ":" typeConstraint | kwConstructor | typeExpression }
 
 // ── Class bodies ──────────────────────────────────────────────────────────────
 
@@ -735,6 +748,7 @@ statement {
   GotoStatement |
   LabelledStatement |
   VarStatement |
+  ConstStatement |
   YieldStatement |
   LockStatement |
   LoopStatement |
@@ -827,6 +841,12 @@ VarStatement {
   kwVar (DefName ("," DefName)* | DefNames) varDeclarationType
 }
 
+// Delphi declares a constant in the middle of a block as well, and there its
+// value is any expression the block can work out: `const S = Text.ToLower;`
+// asks for the value that is there when the line runs, which is what makes it
+// a statement rather than an entry in a section.
+ConstStatement { kwConst DefName (":" typeExpression)? "=" initializer }
+
 // PascalABC.NET takes a tuple apart in one statement: `var (k1, k2) := Roll;`.
 DefNames { "(" DefName ("," DefName)* ")" }
 
@@ -901,11 +921,10 @@ setElement { expression }
 Inherited { kwInherited Identifier? }
 
 // Delphi writes a closure as a header with no name, followed by a body. Its
-// result is a named type and nothing else, and its body is the block: a closure
-// that declares locals of its own is legal and vanishingly rare, and allowing
-// it would leave the parser unable to tell the end of the result type from the
-// start of those declarations.
-AnonymousMethod { (kwProcedure | kwFunction) Parameters? (":" namedType)? anonymousBody }
+// result is a named type and nothing else, and between the header and the body
+// it may declare locals of its own, which real code does often enough to be
+// the commonest thing a Delphi corpus asks for.
+AnonymousMethod { (kwProcedure | kwFunction) Parameters? (":" namedType)? localSection* anonymousBody }
 
 anonymousBody { Block | "->" lambdaBody }
 
@@ -1164,7 +1183,8 @@ Identifier { identifier }
   dirLocation[@name="location"],
   dirLock[@name="lock"], dirLoop[@name="loop"], dirMatch[@name="match"],
   dirMessage[@name="message"], dirModule[@name="module"],
-  dirName[@name="name"], dirNested[@name="nested"], dirNew[@name="new"],
+  dirName[@name="name"], dirNamespace[@name="namespace"],
+  dirNested[@name="nested"], dirNew[@name="new"],
   dirNodefault[@name="nodefault"],
   dirObjccategory[@name="objccategory"], dirObjcclass[@name="objcclass"],
   dirObjcprotocol[@name="objcprotocol"], dirObject[@name="object"],

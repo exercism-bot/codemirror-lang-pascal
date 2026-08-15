@@ -338,3 +338,28 @@ class function datatype.operator+ (a, b: datatype): datatype;
 ==>
 
 Program(Subprogram(class,function,OperatorName(Identifier,".",operator,AddOp),Parameters("(",Parameter(DefName(Identifier),",",DefName(Identifier),":",TypeName(QualifiedName(Identifier))),")"),":",TypeName(QualifiedName(Identifier)),";"))
+
+# A namespace opens an Oxygene unit, and a section marker may carry a semicolon
+
+namespace RemObjects.Calendar;
+
+interface
+
+implementation
+
+end.
+
+==>
+
+Program(ModuleHeader(namespace,QualifiedName(Identifier,".",Identifier),";"),SectionMarker(interface),SectionMarker(implementation),EndDot(end,"."))
+
+# An attribute that names what it belongs to stands on its own
+
+package P;
+contains U in 'u.pas';
+[assembly: AssemblyVersion('1.0')]
+end.
+
+==>
+
+Program(ModuleHeader(package,QualifiedName(Identifier),";"),ContainsClause(contains,UnitRef(QualifiedName(Identifier),in,StringLiteral),";"),AssemblyAttribute("[",AttributeTarget(Identifier),":",CallExpression(Identifier,ArgumentList("(",Argument(StringLiteral),")")),"]"),EndDot(end,"."))
