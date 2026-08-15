@@ -101,8 +101,8 @@ include file is a piece of a unit rather than a unit, and Free Pascal writes
 6752 of them; a Delphi package is a file Delphi compiles. Both are the language
 and both are counted.
 
-Measured a second way, against 13111 files the extensions gather from anywhere
-rather than from seven named projects, 94.29% parse with no error node. That
+Measured a second way, against 13108 files the extensions gather from anywhere
+rather than from seven named projects, 94.47% parse with no error node. That
 corpus is the harder of the two: it holds every dialect at once, and what still
 fails in it is mostly one file of one dialect at a time. Getting it there meant
 teaching the grammar the anonymous method that declares locals, the constant

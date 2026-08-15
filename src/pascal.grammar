@@ -192,7 +192,10 @@ localSection {
 // parser is told to keep reading declarations for as long as one could follow.
 // Without that it would have to decide, on the name at the head of a line,
 // whether the section had ended, and the answer is two tokens further on.
-TypeSection { !body kwType TypeDeclaration+ }
+// A section may hold nothing, which is what a file left with an empty `type`
+// after the declaration under it was cut out looks like. Free Pascal reads one
+// and says nothing.
+TypeSection { !body kwType TypeDeclaration* }
 
 TypeDeclaration {
   !decl Attributes? dirGeneric?
@@ -201,7 +204,7 @@ TypeDeclaration {
 
 TypeDefName { Identifier ~declName }
 
-VarSection { (!body kwVar | !body kwThreadvar) VarDeclaration+ }
+VarSection { (!body kwVar | !body kwThreadvar) VarDeclaration* }
 
 VarDeclaration {
   !decl Attributes?
@@ -228,7 +231,7 @@ varDeclarationType {
 
 ConstSection {
   (!body kwConst | !body dirFixed | !body kwResourcestring)
-  ConstDeclaration+
+  ConstDeclaration*
 }
 
 ConstDeclaration {
