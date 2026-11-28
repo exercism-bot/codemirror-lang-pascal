@@ -1,0 +1,55 @@
+# An empty dynamic array as a default
+
+var
+  a : TIntArray = ();
+  b : Array Of Array Of Integer = (());
+begin
+end.
+
+==>
+
+Program(VarSection(var,
+  VarDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),"=",EmptyArray("(",")"),";"),
+  VarDeclaration(DefName(Identifier),":",ArrayType(array,of,ArrayType(array,of,TypeName(QualifiedName(Identifier)))),"=",ArrayOfOne("(",EmptyArray("(",")"),")"),";")),
+  MainBlock(Block(begin,end),"."))
+
+# An array of one record
+
+const
+  items : TItemArray = ((weight: 100; value: 1));
+begin
+end.
+
+==>
+
+Program(ConstSection(const,
+  ConstDeclaration(DefName(Identifier),":",TypeName(QualifiedName(Identifier)),"=",
+    ArrayOfOne("(",RecordConstant("(",FieldValue(Identifier,":",Number),";",FieldValue(Identifier,":",Number),")"),")"),";")),
+  MainBlock(Block(begin,end),"."))
+
+# Shift operators written as in C
+
+begin
+  n := n >> 1;
+  m := 1 << k;
+end.
+
+==>
+
+Program(MainBlock(Block(begin,
+  ExpressionStatement(Identifier,":=",BinaryExpression(Identifier,ShiftOp,Number)),";",
+  ExpressionStatement(Identifier,":=",BinaryExpression(Number,ShiftOp,Identifier)),";",
+  end),"."))
+
+# Nested generics still close with two angle brackets
+
+var
+  x : TList<TList<Integer>>;
+begin
+end.
+
+==>
+
+Program(VarSection(var,VarDeclaration(DefName(Identifier),":",
+  TypeName(QualifiedName(Identifier),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier),TypeArgs(TypeArgsStart,TypeName(QualifiedName(Identifier)),TypeArgsEnd)),TypeArgsEnd)),";")),
+  MainBlock(Block(begin,end),"."))

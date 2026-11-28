@@ -1016,7 +1016,7 @@ UnaryExpression { !unary (kwNot | AddOp | "@") expression }
 
 BinaryExpression {
   expression !pow PowOp expression |
-  expression !mul (MulOp | kwDiv | kwMod | kwAnd | kwShl | kwShr | kwAs) expression |
+  expression !mul (MulOp | ShiftOp | kwDiv | kwMod | kwAnd | kwShl | kwShr | kwAs) expression |
   expression !add (AddOp | kwOr | kwXor) expression |
   expression !rel (CompareOp | LtOp | GtOp | "=" | "??" | kwIn | kwIs) expression
 }
@@ -1055,7 +1055,16 @@ StringLiteral { (stringPiece | CharCode) (!decl (stringPiece | CharCode))* }
 // wanted and a tuple where PascalABC.NET wants one, and they are written the
 // same way, so `expression` carries both and `initializer` adds only the record
 // form, which nothing else can be.
-initializer { assignedValue | RecordConstant }
+initializer { assignedValue | RecordConstant | EmptyArray | ArrayOfOne }
+
+// Free Pascal writes an empty dynamic array as `()`.
+EmptyArray { "(" ")" }
+
+// An array of one item is written in brackets like any other array. When that
+// item is an expression, the brackets read as a bracketed expression. When it
+// is a record or an array, as in `((x: 1; y: 2))` or `(())`, nothing else can
+// read them, so they are an array here.
+ArrayOfOne { "(" (RecordConstant | EmptyArray | ArrayOfOne) ")" }
 
 ArrayConstant {
   "(" initializer ("," initializer)+ ")" |
@@ -1142,6 +1151,8 @@ FieldValue { Identifier ":" initializer }
   // than anything else it has.
   PowOp { "**" }
   CompareOp { "<>" | "<=" | ">=" | "><" }
+  // Free Pascal's `shl` and `shr` written as in C.
+  ShiftOp { "<<" | ">>" }
   LtOp { "<" }
   GtOp { ">" }
 
@@ -1161,7 +1172,8 @@ FieldValue { Identifier ":" initializer }
   @precedence { CompoundAssign, AddOp }
   @precedence { CompoundAssign, MulOp }
   @precedence { PowOp, MulOp }
-  @precedence { CompareOp, LtOp }
+  @precedence { ShiftOp, CompareOp, LtOp }
+  @precedence { ShiftOp, GtOp }
   @precedence { CompareOp, GtOp }
   @precedence { CompareOp, "=" }
 }
