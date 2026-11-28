@@ -712,7 +712,12 @@ parameterType { typeExpression }
 
 // The directives that follow a header, a field or a type, which say how a name
 // is called, whether it may be overridden, and whether it should be used at all.
-directiveList { ((Modifier | externalSpec | BracketDirectives) ";"? | directive ";")* }
+directiveList { ((trailingModifier | externalSpec | BracketDirectives) ";"? | directive ";")* }
+
+// `procedure A; overload;` at the top level reads two ways: a modifier on the
+// header, or a statement after it that calls `overload`. The modifier is the
+// one to take, or the body that follows comes loose from its header.
+trailingModifier[@dynamicPrecedence=1] { Modifier }
 
 // `procedure Move(...); [public, alias: 'FPC_MOVE'];` is the older Free Pascal
 // spelling of the directives that follow a header. The brackets are an
