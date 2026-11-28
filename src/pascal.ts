@@ -11,7 +11,8 @@ import {
 import {styleTags, tags as t} from "@lezer/highlight"
 import {SyntaxNode} from "@lezer/common"
 import {EditorState} from "@codemirror/state"
-import {completeFromList, CompletionSource} from "@codemirror/autocomplete"
+import {CompletionSource} from "@codemirror/autocomplete"
+import {pascalKeywordCompletion, localCompletionSource, snippets} from "./complete.js"
 
 // Everything in Pascal that has a body closes with `end`, and the reader wants
 // the fold handle on the line that opened it rather than beside the `begin`
@@ -139,70 +140,19 @@ export const pascalLanguage = LRLanguage.define({
   }
 })
 
-const keywords = (
-  "and array asm begin case class const constructor destructor div do downto " +
-  "else end except exports file finalization finally for function goto if " +
-  "implementation in inherited initialization interface is label library mod " +
-  "nil not object of operator or packed procedure program property raise " +
-  "record repeat resourcestring set shl shr string then threadvar to try type " +
-  "unit until uses var while with xor"
-)
-  .split(" ")
-  .map(label => ({label, type: "keyword"}))
+/// Autocompletion for Pascal's reserved words and directives, snippets, the
+/// predefined types, the common RTL and SysUtils routines and the common units.
+/// It offers nothing inside strings and comments.
+export const pascalCompletion: CompletionSource = pascalKeywordCompletion
 
-const directives = (
-  "abstract assembler cdecl default deprecated dynamic experimental export " +
-  "external forward generic helper index inline message name nodefault " +
-  "overload override platform private protected public published read " +
-  "reference register reintroduce safecall sealed specialize static stdcall " +
-  "stored strict varargs virtual write"
-)
-  .split(" ")
-  .map(label => ({label, type: "keyword"}))
-
-// The types a program has without using anything.
-const types = [
-  "AnsiChar", "AnsiString", "Boolean", "Byte", "Cardinal", "Char", "Comp",
-  "Currency", "Double", "Extended", "Int64", "Integer", "LongInt", "LongWord",
-  "NativeInt", "NativeUInt", "Pointer", "PChar", "Real", "ShortInt",
-  "ShortString", "Single", "SmallInt", "String", "TDateTime", "TObject",
-  "UInt64", "UnicodeString", "Variant", "WideChar", "WideString", "Word"
-].map(label => ({label, type: "type"}))
-
-// The routines the System unit brings in without being named, which is the half
-// of Pascal a person writes without thinking about where it came from.
-const builtins = [
-  "Abs", "Append", "Arctan", "Assign", "AssignFile", "Chr", "Close",
-  "CloseFile", "Concat", "Copy", "Cos", "Dec", "Delete", "Dispose", "Eof",
-  "Eoln", "Exclude", "Exit", "Exp", "FillChar", "Frac", "FreeMem", "GetMem",
-  "Halt", "High", "Inc", "Include", "Insert", "Int", "Length", "Ln", "Low",
-  "New", "Odd", "Ord", "Pos", "Pred", "Random", "Randomize", "Read", "ReadLn",
-  "Reset", "Rewrite", "Round", "SetLength", "Sin", "SizeOf", "Sqr", "Sqrt",
-  "Str", "StringOfChar", "Succ", "Trunc", "Val", "Write", "WriteLn"
-].map(label => ({label, type: "function"}))
-
-// The units a program reaches for first.
-const units = [
-  "Classes", "Contnrs", "Dos", "DateUtils", "FGL", "Generics.Collections",
-  "Math", "StrUtils", "SysUtils", "Types", "Variants"
-].map(label => ({label, type: "namespace"}))
-
-/// Autocompletion for Pascal's reserved words and directives, the predefined
-/// types, the routines of the System unit and the units reached for first.
-export const pascalCompletion: CompletionSource = completeFromList([
-  ...builtins,
-  ...directives,
-  ...keywords,
-  ...types,
-  ...units
-])
-
-/// Pascal language support, with completion for the predefined types, the
-/// built-in routines and the standard units.
+/// Pascal language support, with completion for keywords, snippets, the
+/// predefined types, the common routines and units, and the names declared in
+/// the file.
 export function pascal() {
   return new LanguageSupport(pascalLanguage, [
-    pascalLanguage.data.of({autocomplete: pascalCompletion})
+    pascalLanguage.data.of({autocomplete: pascalCompletion}),
+    pascalLanguage.data.of({autocomplete: localCompletionSource})
   ])
 }
 
-export {parser}
+export {parser, localCompletionSource, snippets}

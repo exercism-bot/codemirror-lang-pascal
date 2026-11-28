@@ -1,3 +1,33 @@
+## Unreleased (Exercism fork)
+
+Published as `@exercism/codemirror-lang-pascal`.
+
+### New features
+
+Completion offers the names declared in the file, each only where it is in
+scope. A subprogram's parameters, locals and `Result` count inside it,
+including inside the subprograms nested in it. Inside a method, the fields,
+methods and properties of its class and the classes it inherits from count
+too, and so does `Self`. After `name.` it offers the members of the type of
+`name`, or the values of an enumeration.
+
+Snippets for `program`, a unit with its interface and implementation,
+`procedure`, `function`, `begin`/`end`, `if`, the three `for` loops, `while`,
+`repeat`, `case`, `try`, and class and record types.
+
+More routines from SysUtils, StrUtils and Math, and the common exception
+types. Keyword completion is turned off inside strings and comments, and
+after a dot.
+
+An empty array constant `()`, an array of one record or one array, and the
+shift operators `<<` and `>>` parse.
+
+### Bug fixes
+
+`procedure A; inline;` at the top level kept `inline` as a statement after the
+header, which left the body loose from its header. The directive now belongs
+to the header.
+
 ## 0.5.0 (2026-08-15)
 
 Five readings real Pascal has and this did not.

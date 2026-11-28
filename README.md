@@ -1,4 +1,26 @@
-# @codincod/codemirror-lang-pascal [![NPM version](https://img.shields.io/npm/v/@codincod/codemirror-lang-pascal.svg)](https://www.npmjs.org/package/@codincod/codemirror-lang-pascal)
+# @exercism/codemirror-lang-pascal
+
+This is Exercism's fork of
+[@codincod/codemirror-lang-pascal](https://codeberg.org/reeven/codemirror-lang-pascal),
+written by CodinCod. Exercism uses it for Delphi Pascal and Free Pascal in the
+editor on [exercism.org](https://exercism.org). Our changes are on the
+`exercism` branch, and `master` follows upstream.
+
+The fork adds completion for the names declared in the file, each where it is
+in scope, and for the members of a class or record after a dot. It adds
+snippets, more SysUtils, StrUtils and Math routines, and turns completion off
+inside strings and comments. The grammar also reads Free Pascal's empty array
+`()`, an array of one record, the shift operators `<<` and `>>`, and keeps a
+directive such as `inline` after a top-level header on that header.
+
+The package exports `pascal()`, which includes both completion sources,
+`pascalLanguage`, `pascalCompletion` (keywords, snippets, types, routines and
+units), `localCompletionSource` (the names declared in the file), `snippets`
+and `parser`.
+
+The rest of this README is upstream's.
+
+## @codincod/codemirror-lang-pascal
 
 [ [**CHANGELOG**](https://codeberg.org/reeven/codemirror-lang-pascal/src/branch/master/CHANGELOG.md) ]
 
@@ -21,7 +43,7 @@ This code is released under an
 
 ```javascript
 import {EditorView, basicSetup} from "codemirror"
-import {pascal} from "@codincod/codemirror-lang-pascal"
+import {pascal} from "@exercism/codemirror-lang-pascal"
 
 const view = new EditorView({
   parent: document.body,
