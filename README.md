@@ -4,14 +4,15 @@ This is Exercism's fork of
 [@codincod/codemirror-lang-pascal](https://codeberg.org/reeven/codemirror-lang-pascal),
 written by CodinCod. Exercism uses it for Delphi Pascal and Free Pascal in the
 editor on [exercism.org](https://exercism.org). Our changes are on the
-`exercism` branch, and `master` follows upstream.
+`main` branch.
 
-The fork adds completion for the names declared in the file, each where it is
-in scope, and for the members of a class or record after a dot. It adds
-snippets, more SysUtils, StrUtils and Math routines, and turns completion off
-inside strings and comments. The grammar also reads Free Pascal's empty array
-`()`, an array of one record, the shift operators `<<` and `>>`, and keeps a
-directive such as `inline` after a top-level header on that header.
+The fork adds completion for the names declared in the file, each offered where
+it is in scope, and for the members of a class or record after a dot. It also
+adds snippets and more SysUtils, StrUtils and Math routines, and turns
+completion off inside strings and comments. The grammar also reads Free Pascal's
+empty array `()`, an array of one record, and the shift operators `<<` and
+`>>`. A directive such as `inline` that follows a top-level header attaches to
+that header.
 
 The package exports `pascal()`, which includes both completion sources,
 `pascalLanguage`, `pascalCompletion` (keywords, snippets, types, routines and
